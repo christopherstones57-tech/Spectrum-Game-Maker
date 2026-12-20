@@ -63,6 +63,13 @@
       toolRow.appendChild(button);
     });
 
+    var zoomOutButton = SGM.el('button', 'tool', 'Zoom \u2212');
+    var zoomInButton = SGM.el('button', 'tool', 'Zoom +');
+    zoomOutButton.type = 'button';
+    zoomInButton.type = 'button';
+    toolRow.appendChild(zoomOutButton);
+    toolRow.appendChild(zoomInButton);
+
     var fullButton = SGM.el('button', 'tool', 'Full screen');
     fullButton.type = 'button';
     fullButton.addEventListener('click', function () { setFull(true); });
@@ -72,46 +79,83 @@
     var palette = SGM.el('div', 'swatch-grid');
     root.appendChild(palette);
 
-    var wrapper = SGM.el('div', 'level-stage');
-    root.appendChild(wrapper);
+    var pan = SGM.createPanBox();
+    pan.box.classList.add('level-pan');
+    root.appendChild(pan.box);
 
+    /* Zoom steps for the room: one screen drawn at this percentage of the
+       viewing box, so a wide room can be shrunk to see it whole or grown to
+       paint single cells. The red bars move a room bigger than its box. */
+    var ZOOM_STEPS = [50, 75, 100, 150, 200, 300];
+    var zoom = 2;
     var screen = null;
 
     function makeScreen(screens) {
       var next = new SGM.Screen(SGM.LEVEL_COLS * screens);
       next.canvas.classList.add('level-canvas');
-      next.canvas.style.width = (screens * 100) + '%';
-      next.mount(wrapper);
+      next.mount(pan.view);
       return next;
     }
 
     screen = makeScreen(1);
 
-    /* Full screen: the panel covers the app and the room is scaled to fit. */
-    function fitFull() {
-      if (!full) return;
-      var cols = SGM.levelColumns(level());
-      var availW = wrapper.clientWidth - 8;
-      var availH = wrapper.clientHeight - 8;
-      if (availW <= 0 || availH <= 0) return;
-      var scale = Math.min(availW / (cols * 8), availH / SGM.SCREEN_H);
-      if (!(scale > 0)) return;
-      screen.canvas.style.width = Math.round(cols * 8 * scale) + 'px';
-      screen.canvas.style.height = Math.round(SGM.SCREEN_H * scale) + 'px';
+    /* Fit the viewing box to the panel, or to the whole display when full
+       screen is on, and size the room from the zoom step: at 100% one screen
+       is as wide as the box, and any part out of sight is moved with the
+       red bars. */
+    function layoutPan() {
+      var lv = level();
+      var screens = lv.width || 1;
+      var zoomScale = ZOOM_STEPS[zoom] / 100;
+      var panelW = root.clientWidth || (window.innerWidth - 24);
+      var areaW;
+      var areaH;
+      var scale;
+
+      if (full) {
+        areaW = Math.max(120, window.innerWidth - 16 - 30);
+        areaH = Math.max(120, window.innerHeight - 16 - 30 - 14 -
+          toolRow.offsetHeight - palette.offsetHeight);
+        scale = Math.min(areaW / (screens * SGM.SCREEN_W), areaH / SGM.SCREEN_H);
+      } else {
+        areaW = Math.max(140, Math.min(560, panelW - 26));
+        areaH = Math.round(areaW * SGM.SCREEN_H / SGM.SCREEN_W);
+        scale = areaW / SGM.SCREEN_W;
+      }
+
+      scale *= zoomScale;
+      var canvasW = Math.round(screens * SGM.SCREEN_W * scale);
+      var canvasH = Math.round(SGM.SCREEN_H * scale);
+      var viewW = Math.min(canvasW, areaW);
+      var viewH = Math.min(canvasH, areaH);
+
+      screen.canvas.style.width = canvasW + 'px';
+      screen.canvas.style.height = canvasH + 'px';
+      pan.view.style.width = viewW + 'px';
+      pan.view.style.height = viewH + 'px';
+      pan.box.style.width = (viewW + 26) + 'px';
+      pan.box.style.height = (viewH + 26) + 'px';
+      zoomOutButton.disabled = zoom <= 0;
+      zoomInButton.disabled = zoom >= ZOOM_STEPS.length - 1;
+      pan.update();
     }
 
+    /* Full screen: the panel covers the app and the room fills the display. */
     function setFull(on) {
       full = !!on;
       root.classList.toggle('full', full);
-      if (full) {
-        fitFull();
-      } else {
-        screen.canvas.style.width = ((level().width || 1) * 100) + '%';
-        screen.canvas.style.height = '';
-      }
+      layoutPan();
     }
 
-    window.addEventListener('resize', fitFull);
+    function setZoom(next) {
+      zoom = Math.max(0, Math.min(ZOOM_STEPS.length - 1, next));
+      layoutPan();
+    }
+
+    zoomOutButton.addEventListener('click', function () { setZoom(zoom - 1); });
+    zoomInButton.addEventListener('click', function () { setZoom(zoom + 1); });
+
+    window.addEventListener('resize', layoutPan);
 
     var footer = SGM.el('p', 'hint full-hide',
       'Drag to paint or erase. With the bad guy tool, tap a cell to add or remove one.');
@@ -207,7 +251,7 @@
       if (screen.cols !== cols) {
         if (screen.canvas.parentNode) screen.canvas.parentNode.removeChild(screen.canvas);
         screen = makeScreen(screens);
-        if (full) fitFull();
+        layoutPan();
       }
 
       screen.clear(0);
@@ -386,23 +430,23 @@
       app.save();
     }
 
-    wrapper.addEventListener('pointerdown', function (event) {
+    pan.view.addEventListener('pointerdown', function (event) {
       if (!event.target || event.target.tagName !== 'CANVAS') return;
       event.preventDefault();
       painting = true;
-      wrapper.setPointerCapture(event.pointerId);
+      pan.view.setPointerCapture(event.pointerId);
       actAt(cellFromEvent(event));
     });
 
-    wrapper.addEventListener('pointermove', function (event) {
+    pan.view.addEventListener('pointermove', function (event) {
       if (!painting || (tool !== 'paint' && tool !== 'erase')) return;
       event.preventDefault();
       actAt(cellFromEvent(event));
     });
 
     function stopPainting() { painting = false; }
-    wrapper.addEventListener('pointerup', stopPainting);
-    wrapper.addEventListener('pointercancel', stopPainting);
+    pan.view.addEventListener('pointerup', stopPainting);
+    pan.view.addEventListener('pointercancel', stopPainting);
 
     levelSelect.addEventListener('change', function () {
       project().activeLevel = parseInt(levelSelect.value, 10) || 0;
@@ -454,6 +498,7 @@
     drawLevelSelect();
     drawPalette();
     render();
+    layoutPan();
 
     return {
       render: function () {
@@ -462,6 +507,7 @@
         drawLevelSelect();
         drawPalette();
         render();
+        layoutPan();
       }
     };
   };

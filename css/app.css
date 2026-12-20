@@ -353,15 +353,13 @@ img, canvas {
   touch-action: none;
 }
 
-.level-stage {
-  max-width: 560px;
-  margin: 0 auto;
-  overflow-x: auto;
-  overflow-y: hidden;
+/* the level room sits in the same viewing box as the pixel editors: the red
+   bars move it when the zoom step makes it bigger than the box */
+.level-pan {
+  max-width: 100%;
+  margin: 0 auto 10px;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
-  touch-action: pan-x pan-y;
-  padding-bottom: 6px;
 }
 
 .level-canvas {
@@ -703,15 +701,10 @@ img, canvas {
 #panel-level.full .swatch,
 #panel-level.full .tool { flex: 0 0 auto; }
 
-#panel-level.full .level-stage {
-  flex: 1 1 auto;
-  min-height: 0;
+#panel-level.full .level-pan {
+  flex: 0 0 auto;
+  margin: auto;
   max-width: none;
-  margin: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: auto;
 }
 
 @media (max-width: 480px) {

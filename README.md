@@ -33,7 +33,8 @@ over a golden starburst.
   quiet beep of its own.
 - **Level** — a room is one Spectrum screen of 32x24 cells. Paint blocks, erase cells, place bad guys, set the
   start point. The cell grid is ruled over the room, and Full screen fits the room to the whole
-  display with the tools and block palette in a scrolling strip. Extra rooms each cost 768 bytes of memory. The doors list shows every door painted in
+  display with the tools and block palette in a scrolling strip. Zoom + and Zoom − grow and shrink
+  the room, with red scroll bars moving a room zoomed bigger than its viewing box. Extra rooms each cost 768 bytes of memory. The doors list shows every door painted in
   a room and the room it leads to, warning when it leads nowhere; the hero arrives at the matching
   door of the target room, or at its start when there is none.
 - **Map** — a card per room with a thumbnail, its number and name, and a line for every exit and

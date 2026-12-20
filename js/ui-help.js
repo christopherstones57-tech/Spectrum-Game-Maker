@@ -130,7 +130,9 @@
         'wide; a wide room scrolls to follow the hero as he walks past the edge. Paint with the ' +
         'block palette: pick **Paint blocks**, **Erase**, **Bad guys** or **Start point**, then ' +
         'tap or drag on the room. The cell grid is ruled over the room and **Full screen** fits ' +
-        'the room to the whole display with the tools and block palette in a scrolling strip.' },
+        'the room to the whole display with the tools and block palette in a scrolling strip. ' +
+        '**Zoom +** and **Zoom −** grow and shrink the room, and the red bars move a room zoomed ' +
+        'bigger than its box.' },
       { p: 'Each extra room costs 768 bytes of memory, and each extra screen of a room costs 768 ' +
         'bytes more. The width control beside the room sets it to 1, 2 or 3 screens.' },
       { p: 'The doors list shows every door painted in the room and the room it leads to, in red ' +
