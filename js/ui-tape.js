@@ -9,7 +9,7 @@
     head.appendChild(SGM.el('h2', null, 'TAPE TEST'));
     head.appendChild(SGM.el('p', null,
       'Runs the assembled Z80 program in the app\'s own emulator, so the tape can be checked ' +
-      'without leaving the editor. O and P walk, SPACE jumps.'));
+      'without leaving the editor. O and P walk, Q and A climb, SPACE jumps and X fires.'));
     root.appendChild(head);
 
     var tv = SGM.el('div', 'tv');
@@ -38,10 +38,11 @@
     var lastTs = 0;
     var frameDebt = 0;
     var active = false;
-    var keys = { left: false, right: false, jump: false };
+    var keys = { left: false, right: false, jump: false, up: false, down: false, fire: false };
 
     /* The Spectrum reads its keys as bits of the 0xFE port, one half-row at a
-       time: O is bit 1 of 0xDF, P is bit 0 of 0xDF and SPACE is bit 0 of 0x7F. */
+       time: O is bit 1 of 0xDF, P is bit 0 of 0xDF, SPACE is bit 0 of 0x7F,
+       Q is bit 0 of 0xFB, A is bit 0 of 0xFD and X is bit 2 of 0xFE. */
     function readPort(port) {
       var high = (port >> 8) & 0xff;
       var bits = 0x1f;
@@ -51,6 +52,15 @@
       }
       if ((high & 0x80) === 0) {
         if (keys.jump) bits &= ~0x01;
+      }
+      if ((high & 0x04) === 0) {
+        if (keys.up) bits &= ~0x01;
+      }
+      if ((high & 0x02) === 0) {
+        if (keys.down) bits &= ~0x01;
+      }
+      if ((high & 0x01) === 0) {
+        if (keys.fire) bits &= ~0x04;
       }
       return bits | 0xe0;
     }
@@ -129,14 +139,21 @@
       }
     }
 
+    function clearKeys() {
+      keys.left = false;
+      keys.right = false;
+      keys.jump = false;
+      keys.up = false;
+      keys.down = false;
+      keys.fire = false;
+    }
+
     /* Build the program from the project as it is now, put it in a fresh CPU
        and run its start-up so the first room is on the screen. */
     function reset() {
       stopLoop();
       fault = null;
-      keys.left = false;
-      keys.right = false;
-      keys.jump = false;
+      clearKeys();
       cpu = null;
       roomAddr = -1;
       try {
@@ -221,6 +238,15 @@
       } else if (k === ' ' || k === 'Spacebar') {
         keys.jump = true;
         event.preventDefault();
+      } else if (k === 'q' || k === 'Q') {
+        keys.up = true;
+        event.preventDefault();
+      } else if (k === 'a' || k === 'A') {
+        keys.down = true;
+        event.preventDefault();
+      } else if (k === 'x' || k === 'X') {
+        keys.fire = true;
+        event.preventDefault();
       }
     });
 
@@ -230,6 +256,9 @@
       if (k === 'o' || k === 'O') keys.left = false;
       else if (k === 'p' || k === 'P') keys.right = false;
       else if (k === ' ' || k === 'Spacebar') keys.jump = false;
+      else if (k === 'q' || k === 'Q') keys.up = false;
+      else if (k === 'a' || k === 'A') keys.down = false;
+      else if (k === 'x' || k === 'X') keys.fire = false;
     });
 
     return {
@@ -241,9 +270,7 @@
       stop: function () {
         active = false;
         stopLoop();
-        keys.left = false;
-        keys.right = false;
-        keys.jump = false;
+        clearKeys();
       }
     };
   };

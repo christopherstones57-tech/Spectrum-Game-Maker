@@ -543,6 +543,10 @@ body { min-height: 100vh; }
 .report-row.warn .label,
 .report-row.warn .value { color: #ff5555; }
 
+.save-row { align-items: center; }
+.save-buttons { display: flex; gap: 6px; flex: 0 0 auto; }
+.save-buttons .btn { padding: 5px 9px; font-size: 11px; border-bottom-width: 2px; }
+
 /* the map: one card per room, two to a row on a wide screen */
 .map-grid {
   display: flex;

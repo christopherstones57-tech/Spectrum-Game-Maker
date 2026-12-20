@@ -33,6 +33,7 @@
         app.panels.play.render();
         app.panels.tape.render();
         app.panels.save.render();
+        app.panels.saves.render();
         SGM.store.save(next);
         refreshMemory();
       }
@@ -86,6 +87,7 @@
     app.panels.play = SGM.createPlayPanel(document.getElementById('panel-play'), app);
     app.panels.tape = SGM.createTapePanel(document.getElementById('panel-tape'), app);
     app.panels.save = SGM.createSavePanel(document.getElementById('panel-save'), app);
+    app.panels.saves = SGM.createSavesPanel(document.getElementById('panel-saves'), app);
 
     refreshMemory();
 
@@ -110,6 +112,7 @@
       if (name === 'play') app.panels.play.render();
       if (name === 'tape') app.panels.tape.render();
       if (name === 'save') app.panels.save.render();
+      if (name === 'saves') app.panels.saves.render();
     }
 
     for (var i = 0; i < tabButtons.length; i++) {

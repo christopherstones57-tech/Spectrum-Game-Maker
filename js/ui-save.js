@@ -161,9 +161,10 @@
       Promise.all([
         fetch('js/spectrum.js').then(function (r) { return r.text(); }),
         fetch('js/font.js').then(function (r) { return r.text(); }),
+        fetch('js/sound.js').then(function (r) { return r.text(); }),
         fetch('js/engine.js').then(function (r) { return r.text(); })
       ]).then(function (sources) {
-        var html = SGM.buildStandalone(app.project, sources[0], sources[1], sources[2]);
+        var html = SGM.buildStandalone(app.project, sources[0], sources[1], sources[2], sources[3]);
         download(safeName(app.project.name) + '.html', html, 'text/html');
         say('Exported. Open the file in any browser to play.');
       }).catch(function () {
@@ -230,22 +231,33 @@
     return { render: drawReport };
   };
 
-  SGM.buildStandalone = function (project, spectrumSource, fontSource, engineSource) {
+  SGM.buildStandalone = function (project, spectrumSource, fontSource, soundSource, engineSource) {
     var data = JSON.stringify(project).replace(/</g, '\\u003c');
     var title = (project.name || 'Spectrum Game').replace(/[<>&]/g, '');
     var boot = [
       'var screen = new SGM.Screen();',
       'document.getElementById("wrap").appendChild(screen.canvas);',
       'var hud = document.getElementById("hud");',
+      'var lastScore = 0;',
+      'function sound(name) { SGM.playSoundKey(PROJECT, name); }',
       'var game = new SGM.Game(screen, PROJECT, 0, { onEvent: function (type, value) {',
-      '  if (type === "score") hud.textContent = "SCORE " + value;',
+      '  if (type === "score") {',
+      '    if (value > lastScore) sound("pickup");',
+      '    lastScore = value;',
+      '    hud.textContent = "SCORE " + value;',
+      '  }',
       '  else if (type === "lives") hud.textContent = "LIVES " + value;',
+      '  else if (type === "jump") sound("jump");',
+      '  else if (type === "death") sound(value === "enemy" ? "baddie" : "death");',
+      '  else if (type === "exit") sound("exit");',
       '  else if (type === "title") hud.textContent = "PRESS JUMP TO START";',
       '  else if (type === "gameover") { hud.textContent = "GAME OVER  SCORE " + value; if (!PROJECT.titleOn) game.stop(); }',
       '  else if (type === "win") { hud.textContent = "YOU WIN  SCORE " + value; if (!PROJECT.titleOn) game.stop(); }',
       '} });',
       'hud.textContent = PROJECT.titleOn ? "PRESS JUMP TO START" : "LIVES " + SGM.gameLives(PROJECT);',
       'game.start();',
+      'window.addEventListener("pointerdown", function () { SGM.unlockSound(); });',
+      'window.addEventListener("keydown", function () { SGM.unlockSound(); });',
       'var keys = { left: "left", right: "right", up: "up", down: "down", fire: "fire" };',
       'Array.prototype.forEach.call(document.querySelectorAll("[data-k]"), function (button) {',
       '  var key = keys[button.getAttribute("data-k")];',
@@ -284,6 +296,7 @@
       '<scr' + 'ipt>var PROJECT = ' + data + ';</scr' + 'ipt>',
       '<scr' + 'ipt>' + spectrumSource + '</scr' + 'ipt>',
       '<scr' + 'ipt>' + fontSource + '</scr' + 'ipt>',
+      '<scr' + 'ipt>' + soundSource + '</scr' + 'ipt>',
       '<scr' + 'ipt>' + engineSource + '</scr' + 'ipt>',
       '<scr' + 'ipt>' + boot + '</scr' + 'ipt>',
       '</body></html>'

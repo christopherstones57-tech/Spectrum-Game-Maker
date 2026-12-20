@@ -297,6 +297,15 @@
 
       case 0xc3: this.pc = this.imm16(); return;
       case 0xe9: this.pc = this.getHL(); return;
+      case 0xeb: {
+        var swap = this.d;
+        this.d = this.h;
+        this.h = swap;
+        var swapLow = this.e;
+        this.e = this.l;
+        this.l = swapLow;
+        return;
+      }
 
       case 0xcd: {
         var callTarget = this.imm16();

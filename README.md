@@ -43,8 +43,11 @@ Everything is stored in the device's own storage (`localStorage`), so a game sur
   shown before play and again when the game ends. Lives and score sit over the game as you play.
 - **Tape** — the tape test screen: the assembled Z80 program runs in the app's own emulator inside a
   grey television-style frame, with Run, Stop and Restart buttons and a status line of frames run,
-  room reached and program counter. O and P walk, SPACE jumps, as on the exported tape.
+  room reached and program counter. O and P walk, Q and A climb, SPACE jumps and X fires, as on the
+  exported tape.
 - **Save** — the memory map, project download and upload, and the exports: a standalone HTML game, a `.tap` cassette image and a `.sna` 48K snapshot.
+- **Saves** — work in progress kept on this device: name the game, save the whole of it, and load or
+  delete any save from the list later.
 
 ## Memory
 
@@ -64,10 +67,14 @@ Before a tape is handed over, the app runs the assembled code in its own Z80 emu
 frames and checks that it reaches the frame loop and draws the screen. If that test fails the tape is
 not written and the failure is reported instead.
 
-The exported game plays with O and P to walk and SPACE to jump, and uses the same blocks, bad guys
-and rooms as the editor. Two differences from the in-app game: sprites are drawn on the 8x8 cell
-grid, and a room wider than one screen flips to its next screen at the edge rather than scrolling
-smoothly.
+The exported game plays with O and P to walk, Q and A to climb, SPACE to jump and X to fire, and uses
+the same blocks, bad guys and rooms as the editor: hazards send the hero back to the room's start,
+doors lead to the room they name, keys open locked blocks, crumbling blocks break away, ladders are
+climbed, and shooting bad guys fire back. The standalone HTML export carries the engine, the font, the
+beeper sounds and the whole project, so it plays as it does in the Play tab. Differences from the
+in-app game: sprites are drawn on the 8x8 cell grid, a room wider than one screen flips to its next
+screen at the edge rather than scrolling smoothly, and the tape engine keeps no lives, score or title
+screen.
 
 ## Files
 
@@ -79,5 +86,6 @@ smoothly.
 - `js/z80.js`, `js/export-tap.js`, `js/z80cpu.js` — the assembler, the export engine and the
   emulator that tests and runs it
 - `js/ui-blocks.js`, `js/ui-sprites.js`, `js/ui-sounds.js`, `js/ui-level.js`, `js/ui-map.js`,
-  `js/ui-play.js`, `js/ui-tape.js`, `js/ui-save.js` — panels
+  `js/ui-play.js`, `js/ui-tape.js`, `js/ui-save.js`, `js/ui-saves.js` — panels
+- `js/panbox.js` — the scroll box the pixel editors sit in
 - `js/main.js` — tabs, storage wiring, memory meter
