@@ -683,3 +683,120 @@ body { min-height: 100vh; }
   .editor-split { flex-direction: column; }
   .edit-col { width: 100%; }
 }
+
+/* the opening splash: the credit in gold letters over a golden starburst */
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 46%, #1c1405 0%, #0a0803 45%, #000 100%);
+  overflow: hidden;
+  transition: opacity 0.75s ease;
+}
+
+.splash.gone { opacity: 0; pointer-events: none; }
+
+.splash-burst {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(92vmin, 420px);
+  height: min(92vmin, 420px);
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.splash-svg {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0 22px rgba(255, 196, 54, 0.75)) drop-shadow(0 0 60px rgba(255, 170, 20, 0.45));
+  animation: splash-spin 90s linear infinite;
+}
+
+@keyframes splash-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.splash-text {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 0 14px;
+  text-align: center;
+}
+
+.splash-text span {
+  display: block;
+  font-family: "Snell Roundhand", "Apple Chancery", "Zapfino", "Brush Script MT", "Lucida Handwriting", cursive;
+  font-weight: 700;
+  line-height: 1.15;
+  padding: 0 6px 4px;
+  background: linear-gradient(180deg, #fffbe2 0%, #ffe88f 24%, #f4b62c 50%, #a86a00 63%, #ffd85a 80%, #fff4bd 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 2px 1px rgba(60, 34, 0, 0.9)) drop-shadow(0 0 12px rgba(255, 200, 60, 0.85));
+}
+
+.splash-made { font-size: clamp(22px, 7vmin, 36px); }
+
+.splash-name {
+  font-size: clamp(24px, 8.5vmin, 46px);
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .splash-svg { animation: none; }
+}
+
+/* the instructions panel: the guide in sections */
+.help-section {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.help-section h3 {
+  margin: 0 0 6px;
+  font-size: 13px;
+  letter-spacing: 1px;
+  color: var(--yellow);
+  font-weight: 600;
+}
+
+.help-section p {
+  margin: 0 0 6px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: #b4b4b4;
+}
+
+.help-section p:last-child { margin-bottom: 0; }
+
+.help-section ul,
+.help-section ol {
+  margin: 0 0 6px;
+  padding-left: 18px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: #b4b4b4;
+}
+
+.help-section ul:last-child,
+.help-section ol:last-child { margin-bottom: 0; }
+
+.help-section li { margin-bottom: 3px; }
+
+.help-section strong { color: var(--cyan); font-weight: 600; }

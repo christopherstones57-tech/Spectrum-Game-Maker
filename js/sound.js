@@ -77,6 +77,63 @@
     return true;
   };
 
+  /* A short, quiet blip under every button press, so a tap always answers. */
+  var BEEP_PITCH = 1046.5;
+  var BEEP_VOLUME = 0.05;
+  var BEEP_LENGTH = 0.03;
+  var lastPointerBeep = 0;
+
+  SGM.playBeep = function () {
+    var ac = audio();
+    if (!ac) return false;
+    SGM.unlockSound();
+    var osc = ac.createOscillator();
+    var gain = ac.createGain();
+    osc.type = 'square';
+    osc.frequency.value = BEEP_PITCH;
+    osc.connect(gain);
+    gain.connect(ac.destination);
+    var t = ac.currentTime;
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.linearRampToValueAtTime(BEEP_VOLUME, t + 0.002);
+    gain.gain.setValueAtTime(BEEP_VOLUME, t + BEEP_LENGTH - 0.004);
+    gain.gain.linearRampToValueAtTime(0, t + BEEP_LENGTH);
+    osc.start(t);
+    osc.stop(t + BEEP_LENGTH + 0.01);
+    osc.onended = function () {
+      try {
+        osc.disconnect();
+        gain.disconnect();
+      } catch (err) { /* ignore */ }
+    };
+    return true;
+  };
+
+  function buttonFrom(target) {
+    var el = target;
+    while (el && el !== document) {
+      if (el.tagName === 'BUTTON') return el;
+      el = el.parentNode;
+    }
+    return null;
+  }
+
+  /* A press beeps on pointerdown; a click that follows right after it is the
+     same press, so it keeps quiet, while a keyboard-activated button beeps. */
+  document.addEventListener('pointerdown', function (event) {
+    var button = buttonFrom(event.target);
+    if (!button || button.disabled) return;
+    lastPointerBeep = Date.now();
+    SGM.playBeep();
+  }, true);
+
+  document.addEventListener('click', function (event) {
+    var button = buttonFrom(event.target);
+    if (!button || button.disabled) return;
+    if (Date.now() - lastPointerBeep < 600) return;
+    SGM.playBeep();
+  }, true);
+
   SGM.soundByKey = function (project, key) {
     var sounds = (project && project.sounds) || [];
     for (var i = 0; i < sounds.length; i++) {

@@ -8,6 +8,13 @@
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
+<div id="splash" class="splash">
+  <div class="splash-burst" id="splashBurst"></div>
+  <div class="splash-text">
+    <span class="splash-made">Made by</span>
+    <span class="splash-name">Stonky73@itch.io</span>
+  </div>
+</div>
 <div id="app">
   <header class="topbar">
     <div class="brand">SPECTRUM<span>GAME MAKER</span></div>
@@ -30,6 +37,7 @@
     <button type="button" class="tab" data-tab="tape">Tape</button>
     <button type="button" class="tab" data-tab="save">Save</button>
     <button type="button" class="tab" data-tab="saves">Saves</button>
+    <button type="button" class="tab" data-tab="help">View instructions</button>
   </nav>
 
   <main id="main">
@@ -42,6 +50,7 @@
     <section class="panel" id="panel-tape"></section>
     <section class="panel" id="panel-save"></section>
     <section class="panel" id="panel-saves"></section>
+    <section class="panel" id="panel-help"></section>
   </main>
 
   <footer class="membar" id="membar"></footer>
@@ -65,6 +74,7 @@
 <script src="js/ui-tape.js"></script>
 <script src="js/ui-save.js"></script>
 <script src="js/ui-saves.js"></script>
+<script src="js/ui-help.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

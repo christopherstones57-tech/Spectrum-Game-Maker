@@ -34,6 +34,7 @@
         app.panels.tape.render();
         app.panels.save.render();
         app.panels.saves.render();
+        app.panels.help.render();
         SGM.store.save(next);
         refreshMemory();
       }
@@ -88,6 +89,7 @@
     app.panels.tape = SGM.createTapePanel(document.getElementById('panel-tape'), app);
     app.panels.save = SGM.createSavePanel(document.getElementById('panel-save'), app);
     app.panels.saves = SGM.createSavesPanel(document.getElementById('panel-saves'), app);
+    app.panels.help = SGM.createHelpPanel(document.getElementById('panel-help'));
 
     refreshMemory();
 
@@ -113,6 +115,7 @@
       if (name === 'tape') app.panels.tape.render();
       if (name === 'save') app.panels.save.render();
       if (name === 'saves') app.panels.saves.render();
+      if (name === 'help') app.panels.help.render();
     }
 
     for (var i = 0; i < tabButtons.length; i++) {
@@ -125,6 +128,63 @@
 
     SGM.showPanel = showPanel;
   }
+
+  /* The opening splash: the credit sits in gold letters over a golden starburst
+     for seven seconds, then fades away and leaves the editor. */
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+
+  function starburst() {
+    var svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('viewBox', '-200 -200 400 400');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('class', 'splash-svg');
+
+    var defs = document.createElementNS(SVG_NS, 'defs');
+    var grad = document.createElementNS(SVG_NS, 'radialGradient');
+    grad.setAttribute('id', 'splashGold');
+    grad.setAttribute('cx', '50%');
+    grad.setAttribute('cy', '50%');
+    grad.setAttribute('r', '50%');
+    [['0%', '#3a2400', '1'], ['28%', '#7a4c00', '1'], ['58%', '#f0b429', '1'], ['85%', '#ffe27a', '1'], ['100%', '#fff3b0', '1']]
+      .forEach(function (stop) {
+        var node = document.createElementNS(SVG_NS, 'stop');
+        node.setAttribute('offset', stop[0]);
+        node.setAttribute('stop-color', stop[1]);
+        node.setAttribute('stop-opacity', stop[2]);
+        grad.appendChild(node);
+      });
+    defs.appendChild(grad);
+    svg.appendChild(defs);
+
+    /* 28 sharp rays round the middle, long and short in turn. */
+    var spikes = 28;
+    var points = [];
+    for (var i = 0; i < spikes * 2; i++) {
+      var angle = (Math.PI * i) / spikes - Math.PI / 2;
+      var radius = (i % 2 === 0) ? 196 : 62;
+      points.push((Math.cos(angle) * radius).toFixed(1) + ',' + (Math.sin(angle) * radius).toFixed(1));
+    }
+    var star = document.createElementNS(SVG_NS, 'polygon');
+    star.setAttribute('points', points.join(' '));
+    star.setAttribute('fill', 'url(#splashGold)');
+    svg.appendChild(star);
+    return svg;
+  }
+
+  function startSplash() {
+    var splash = document.getElementById('splash');
+    if (!splash) return;
+    var burst = document.getElementById('splashBurst');
+    if (burst) burst.appendChild(starburst());
+    setTimeout(function () {
+      splash.classList.add('gone');
+      setTimeout(function () {
+        if (splash.parentNode) splash.parentNode.removeChild(splash);
+      }, 900);
+    }, 7000);
+  }
+
+  startSplash();
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', boot);

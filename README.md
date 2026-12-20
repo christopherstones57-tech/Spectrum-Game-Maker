@@ -5,6 +5,8 @@ keeping the constraints of the real machine: 256x192 pixels, 32x24 cells of 8x8,
 ink/paper/bright attribute per cell.
 
 Everything is stored in the device's own storage (`localStorage`), so a game survives closing the app.
+Opening the app shows a splash screen for seven seconds: "Made by Stonky73@itch.io" in gold letters
+over a golden starburst.
 
 ## The tabs
 
@@ -27,7 +29,8 @@ Everything is stored in the device's own storage (`localStorage`), so a game sur
   of the room.
 - **Sounds** — a short beep pattern for the bad guy, pickup, jump, death and exit: a list of note
   pitches and durations drawn as a bar chart, played with a square-wave oscillator. Playing the room
-  in the Play tab plays them as their events happen.
+  in the Play tab plays them as their events happen. Every button press in the app gives a small,
+  quiet beep of its own.
 - **Level** — a room is one Spectrum screen of 32x24 cells. Paint blocks, erase cells, place bad guys, set the
   start point. The cell grid is ruled over the room, and Full screen fits the room to the whole
   display with the tools and block palette in a scrolling strip. Extra rooms each cost 768 bytes of memory. The doors list shows every door painted in
@@ -48,6 +51,8 @@ Everything is stored in the device's own storage (`localStorage`), so a game sur
 - **Save** — the memory map, project download and upload, and the exports: a standalone HTML game, a `.tap` cassette image and a `.sna` 48K snapshot.
 - **Saves** — work in progress kept on this device: name the game, save the whole of it, and load or
   delete any save from the list later.
+- **View instructions** — the full guide to the app in one place: what it is, a quick start, every
+  tab and its controls, memory and the exports.
 
 ## Memory
 
@@ -81,12 +86,12 @@ than one screen flips to its next screen at the edge rather than scrolling smoot
 
 - `js/spectrum.js` — palette, attribute model, pixel screen with `drawBits` / `drawSprite`
 - `js/state.js` — project model, defaults, the memory report and storage
-- `js/sound.js` — the beeper: note names and frequencies, the square-wave player
+- `js/sound.js` — the beeper: note names and frequencies, the square-wave player and the button-press beep
 - `js/font.js` — the 8x8 block font the title screen draws the game name with
 - `js/engine.js` — the game engine (physics, collisions, enemies, rendering, title screen)
 - `js/z80.js`, `js/export-tap.js`, `js/z80cpu.js` — the assembler, the export engine and the
   emulator that tests and runs it
 - `js/ui-blocks.js`, `js/ui-sprites.js`, `js/ui-sounds.js`, `js/ui-level.js`, `js/ui-map.js`,
-  `js/ui-play.js`, `js/ui-tape.js`, `js/ui-save.js`, `js/ui-saves.js` — panels
+  `js/ui-play.js`, `js/ui-tape.js`, `js/ui-save.js`, `js/ui-saves.js`, `js/ui-help.js` — panels
 - `js/panbox.js` — the scroll box the pixel editors sit in
-- `js/main.js` — tabs, storage wiring, memory meter
+- `js/main.js` — tabs, storage wiring, memory meter, and the opening splash
