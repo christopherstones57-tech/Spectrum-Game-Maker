@@ -100,3 +100,10 @@ than one screen flips to its next screen at the edge rather than scrolling smoot
   `js/ui-help.js` — panels
 - `js/panbox.js` — the scroll box the pixel editors sit in
 - `js/main.js` — tabs, storage wiring, memory meter, and the opening splash
+
+## Changing the files
+
+The stylesheet and scripts are linked with a version (`?v=1` in `index.html`, and in the export
+fetches in `js/ui-save.js`) because the server lets the browser keep `.js` and `.css` for an hour;
+the page itself is never cached. Bump the version on both when the files change, so the app picks
+the change up at once instead of running a cached copy.

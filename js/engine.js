@@ -305,6 +305,32 @@
     return moved;
   };
 
+  /* A block right beside the top of a ladder whose top is one cell higher:
+     pressing that way climbs the hero up onto the top of the block. */
+  Game.prototype.climbOnto = function (dir) {
+    var p = this.player;
+    if (!dir) return false;
+    if (this.canClimbTo(p.y - 1)) return false;
+    var row = Math.floor(p.y / CELL);
+    if (row < 1) return false;
+    var x0 = Math.floor(p.x / CELL);
+    var x1 = Math.floor((p.x + p.w - 0.001) / CELL);
+    var ahead = dir > 0 ? x1 + 1 : x0 - 1;
+    if (ahead < 0 || ahead >= this.cols) return false;
+    var block = this.project.blocks[this.cells[row * this.cols + ahead]];
+    if (!block || !(block.kind === 'solid' || block.kind === 'locked' || block.kind === 'crumble')) {
+      return false;
+    }
+    var nx = ahead * CELL + 1;
+    var ny = (row - 1) * CELL;
+    if (this.hits(nx, ny)) return false;
+    p.x = nx;
+    p.y = ny;
+    p.vy = 0;
+    p.onGround = true;
+    return true;
+  };
+
   /* Keep the hero in the middle of the view, easing in when he walks, but
      never show anything outside the room. A one-screen room never scrolls. */
   Game.prototype.updateCamera = function (snap) {
@@ -399,6 +425,8 @@
         p.anim += dt * 7;
       }
     }
+
+    if (dir !== 0 && onLadder && !climbing) this.climbOnto(dir);
 
     if (dir === 0 && !climbing) p.anim = 0;
 
