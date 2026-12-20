@@ -19,9 +19,36 @@ html, body {
   font-family: Menlo, "Courier New", monospace;
   font-size: 14px;
   -webkit-text-size-adjust: 100%;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
-body { min-height: 100vh; }
+/* The page never selects text or pops up the copy and paste menu under a long
+   press; the text fields still select and paste as usual. */
+body {
+  min-height: 100vh;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+input, textarea {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+
+button, .btn, .tab, .tool, .swatch {
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+img, canvas {
+  -webkit-user-drag: none;
+  user-drag: none;
+}
 
 #app {
   display: flex;
@@ -31,6 +58,7 @@ body { min-height: 100vh; }
   margin: 0 auto;
   padding-left: env(safe-area-inset-left);
   padding-right: env(safe-area-inset-right);
+  touch-action: manipulation;
 }
 
 .topbar {
@@ -80,6 +108,8 @@ body { min-height: 100vh; }
   padding: 4px 10px 8px;
   overflow-x: auto;
   scrollbar-width: none;
+  overscroll-behavior: contain;
+  touch-action: pan-x;
 }
 
 .tabs::-webkit-scrollbar { display: none; }
@@ -217,14 +247,16 @@ body { min-height: 100vh; }
   background: #000;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-x pan-y;
 }
 
 .pan-view::-webkit-scrollbar { display: none; }
 
 .pan-bar {
   position: relative;
-  background: #101010;
-  border: 1px solid #2a2a2a;
+  background: #2e0000;
+  border: 1px solid #8a0000;
   border-radius: 4px;
   touch-action: none;
 }
@@ -234,15 +266,15 @@ body { min-height: 100vh; }
 
 .pan-thumb {
   position: absolute;
-  background: #4f4f4f;
-  border: 1px solid #7a7a7a;
+  background: #ff2222;
+  border: 1px solid #ff7a7a;
   border-radius: 3px;
 }
 
 .pan-h .pan-thumb { top: 2px; bottom: 2px; left: 0; width: 44px; }
 .pan-v .pan-thumb { left: 2px; right: 2px; top: 0; height: 44px; }
 
-.pan-thumb.full { background: #262626; border-color: #3a3a3a; }
+.pan-thumb.full { background: #6b0000; border-color: #a30000; }
 
 .beep-chart {
   display: block;
@@ -327,12 +359,15 @@ body { min-height: 100vh; }
   overflow-x: auto;
   overflow-y: hidden;
   -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-x pan-y;
   padding-bottom: 6px;
 }
 
 .level-canvas {
   cursor: crosshair;
   max-width: none;
+  touch-action: none;
   aspect-ratio: auto;
   height: auto;
   display: block;
@@ -800,3 +835,9 @@ body { min-height: 100vh; }
 .help-section li { margin-bottom: 3px; }
 
 .help-section strong { color: var(--cyan); font-weight: 600; }
+
+/* the published page's FreeMilk badge is not part of the app */
+freemilk-badge {
+  display: none !important;
+  transition: none !important;
+}

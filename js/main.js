@@ -189,6 +189,58 @@
 
   startSplash();
 
+  /* The published page is served with FreeMilk's badge on it; the app is its
+     own, so the badge is taken off whenever it turns up. */
+  function hideBadge() {
+    var badges = document.querySelectorAll('freemilk-badge');
+    for (var i = 0; i < badges.length; i++) {
+      if (badges[i].parentNode) badges[i].parentNode.removeChild(badges[i]);
+    }
+  }
+
+  function watchBadge() {
+    hideBadge();
+    if (!window.MutationObserver) return;
+    new MutationObserver(hideBadge).observe(document.documentElement, {
+      childList: true,
+      subtree: true
+    });
+  }
+
+  /* Touch protection: a pinch or a stray second finger never slides the page
+     about, and a long press on the interface never opens the copy and paste
+     menu. The text fields keep selecting and pasting as usual. */
+  function editable(target) {
+    var el = target;
+    while (el && el !== document) {
+      if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT') return true;
+      el = el.parentNode;
+    }
+    return false;
+  }
+
+  function guardTouch() {
+    document.addEventListener('touchmove', function (event) {
+      if (event.touches && event.touches.length > 1 && event.cancelable) event.preventDefault();
+    }, { passive: false });
+
+    document.addEventListener('gesturestart', function (event) {
+      event.preventDefault();
+    });
+
+    document.addEventListener('contextmenu', function (event) {
+      if (!editable(event.target)) event.preventDefault();
+    });
+
+    document.addEventListener('dragstart', function (event) {
+      if (!editable(event.target)) event.preventDefault();
+    });
+  }
+
+  guardTouch();
+
+  watchBadge();
+
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', boot);
   } else {
