@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Spectrum Game Maker</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand">SPECTRUM<span>GAME MAKER</span></div>
+    <div class="game-meta">
+      <input id="gameName" class="name-input" type="text" maxlength="28" value="My First Game" aria-label="Game name">
+      <select id="targetSelect" class="target-select" aria-label="Target machine">
+        <option value="48">48K</option>
+        <option value="128">128K</option>
+      </select>
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <button type="button" class="tab active" data-tab="blocks">Blocks</button>
+    <button type="button" class="tab" data-tab="sprites">Bad Guys</button>
+    <button type="button" class="tab" data-tab="sounds">Sounds</button>
+    <button type="button" class="tab" data-tab="level">Level</button>
+    <button type="button" class="tab" data-tab="play">Play</button>
+    <button type="button" class="tab" data-tab="save">Save</button>
+  </nav>
+
+  <main id="main">
+    <section class="panel active" id="panel-blocks"></section>
+    <section class="panel" id="panel-sprites"></section>
+    <section class="panel" id="panel-sounds"></section>
+    <section class="panel" id="panel-level"></section>
+    <section class="panel" id="panel-play"></section>
+    <section class="panel" id="panel-save"></section>
+  </main>
+
+  <footer class="membar" id="membar"></footer>
+</div>
+
+<script src="js/spectrum.js"></script>
+<script src="js/state.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/font.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/z80.js"></script>
+<script src="js/export-tap.js"></script>
+<script src="js/z80cpu.js"></script>
+<script src="js/ui-blocks.js"></script>
+<script src="js/ui-sprites.js"></script>
+<script src="js/ui-sounds.js"></script>
+<script src="js/ui-level.js"></script>
+<script src="js/ui-play.js"></script>
+<script src="js/ui-save.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

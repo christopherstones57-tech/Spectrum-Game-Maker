@@ -1,0 +1,699 @@
+/* The game engine: runs a project as a Spectrum-shaped platform game, one
+   screen per room, 8x8 cells, attributes per cell. No DOM beyond the screen. */
+(function (SGM) {
+  'use strict';
+
+  var COLS = 32 * 3;
+  var ROWS = 24;
+  var CELL = 8;
+
+  var GRAVITY = 540;
+  var WALK = 70;
+  var JUMP = 200;
+  var TERMINAL = 300;
+  var CLIMB = 56;
+  var SHOT = 240;
+  var SHOT_GAP = 0.28;
+
+  /* Game settings set in the Play tab: the lives a game starts with and the
+     score one pickup is worth. */
+  SGM.gameLives = function (project) {
+    var n = Math.round(Number(project && project.lives));
+    if (isNaN(n)) n = 3;
+    return Math.max(1, Math.min(9, n));
+  };
+
+  SGM.gamePickupScore = function (project) {
+    var n = Math.round(Number(project && project.pickupScore));
+    if (isNaN(n)) n = 1;
+    return Math.max(0, Math.min(100, n));
+  };
+
+  function Game(screen, project, levelIndex, options) {
+    var self = this;
+    this.screen = screen;
+    this.project = project;
+    this.levelIndex = levelIndex || 0;
+    this.startIndex = levelIndex || 0;
+    this.options = options || {};
+    this.onEvent = this.options.onEvent || function () {};
+
+    this.keys = { left: false, right: false, up: false, down: false, jump: false, fire: false };
+    this.running = false;
+    this.raf = null;
+    this.last = 0;
+    this.lives = SGM.gameLives(project);
+    this.score = 0;
+    this.state = 'playing';
+    this.doorLock = false;
+    this.titleTimer = 0;
+    this.bullets = [];
+    this.fireCooldown = 0;
+
+    this._loop = function (ts) { self.loop(ts); };
+    this._keyDown = function (e) { self.handleKey(e, true); };
+    this._keyUp = function (e) { self.handleKey(e, false); };
+
+    this.prepare();
+    this.begin();
+  }
+
+  Game.prototype.prepare = function () {
+    this.blockBits = this.project.blocks.map(function (b) {
+      return SGM.rowsToBits(b.rows);
+    });
+    this.spriteBits = this.project.sprites.map(function (s) {
+      return s.frames.map(function (frame) { return SGM.rowsToBits(frame); });
+    });
+    this.playerSprite = 0;
+    for (var i = 0; i < this.project.sprites.length; i++) {
+      if (this.project.sprites[i].kind === 'player') { this.playerSprite = i; break; }
+    }
+  };
+
+  /* The room used as the title screen, or -1 when there is no title screen. */
+  Game.prototype.titleRoomIndex = function () {
+    var p = this.project;
+    if (!p || !p.titleOn) return -1;
+    var levels = p.levels || [];
+    if (!levels.length) return -1;
+    var room = Math.round(Number(p.titleRoom));
+    if (isNaN(room) || room < 0 || room >= levels.length) room = 0;
+    return room;
+  };
+
+  /* The first frame of a game: its title screen when it has one, otherwise
+     straight into the room the game starts at. */
+  Game.prototype.begin = function () {
+    this.lives = SGM.gameLives(this.project);
+    this.score = 0;
+    this.titleTimer = 0;
+    if (this.titleRoomIndex() >= 0) this.showTitle();
+    else this.loadLevel(this.startIndex);
+  };
+
+  Game.prototype.showTitle = function () {
+    var room = this.titleRoomIndex();
+    if (room < 0) {
+      this.loadLevel(this.startIndex);
+      return;
+    }
+    var level = this.project.levels[room];
+    this.state = 'title';
+    this.levelIndex = room;
+    this.cells = level.cells.slice();
+    this.cols = Math.max(1, Math.round(this.cells.length / ROWS));
+    this.width = this.cols * CELL;
+    this.cameraX = 0;
+    this.enemies = [];
+    this.doorLock = false;
+    this.bullets = [];
+    this.fireCooldown = 0;
+    this.onEvent('title');
+  };
+
+  /* Jump on the title screen and the game itself begins. */
+  Game.prototype.startGame = function () {
+    this.lives = SGM.gameLives(this.project);
+    this.score = 0;
+    this.titleTimer = 0;
+    this.onEvent('lives', this.lives);
+    this.onEvent('score', this.score);
+    this.loadLevel(this.startIndex);
+  };
+
+  /* Hold the end message for a moment, then back to the title screen. */
+  Game.prototype.endMessage = function () {
+    if (this.titleRoomIndex() >= 0) this.titleTimer = 1.4;
+  };
+
+  /* The game name in block letters over the title room. */
+  Game.prototype.drawTitle = function () {
+    var name = String(this.project.name || '').toUpperCase();
+    if (!name.replace(/ /g, '')) name = 'GAME';
+    if (name.length > SGM.COLS) name = name.slice(0, SGM.COLS);
+    var col = Math.floor((SGM.COLS - name.length) / 2);
+    SGM.drawBlockText(this.screen, name, col, 6, 15, 0);
+  };
+
+  Game.prototype.loadLevel = function (index, fromRoom) {
+    var levels = this.project.levels;
+    if (!levels.length) return;
+    if (index < 0 || index >= levels.length) index = 0;
+
+    this.levelIndex = index;
+    var level = levels[index];
+    this.cells = level.cells.slice();
+    this.cols = Math.max(1, Math.round(this.cells.length / ROWS));
+    this.width = this.cols * CELL;
+    this.cameraX = 0;
+
+    this.enemies = (level.enemies || []).map(function (e) {
+      return {
+        sprite: e.sprite,
+        x: e.x * CELL,
+        y: e.y * CELL,
+        baseY: e.y * CELL,
+        dir: e.dir || 1,
+        frame: 0,
+        anim: 0,
+        timer: 0
+      };
+    });
+
+    var start = level.start || { x: 2, y: ROWS - 3 };
+    var arrive = typeof fromRoom === 'number' ? this.findDoor(index, fromRoom) : null;
+    var at = arrive || start;
+    this.startCell = { x: at.x, y: at.y };
+    this.player = {
+      x: at.x * CELL + 1,
+      y: at.y * CELL,
+      w: 6,
+      h: 8,
+      vx: 0,
+      vy: 0,
+      onGround: false,
+      face: 1,
+      anim: 0
+    };
+    /* Coming through a door does not set a door off again until the hero
+       steps off it, so two linked doors do not bounce him between rooms. */
+    this.doorLock = typeof fromRoom === 'number';
+    this.bullets = [];
+    this.fireCooldown = 0;
+    this.state = 'playing';
+    this.updateCamera(true);
+    this.onEvent('level', index);
+  };
+
+  /* Where the hero lands in the room a door leads to: the door there that
+     leads back, else the room's first door, else null for the start point. */
+  Game.prototype.findDoor = function (roomIndex, fromRoom) {
+    var level = this.project.levels[roomIndex];
+    if (!level) return null;
+    var cols = SGM.levelColumns(level);
+    var first = null;
+    for (var i = 0; i < level.cells.length; i++) {
+      var block = this.project.blocks[level.cells[i]];
+      if (!block || block.kind !== 'door') continue;
+      var cell = { x: i % cols, y: Math.floor(i / cols) };
+      if (Math.round(Number(block.target)) === fromRoom + 1) return cell;
+      if (!first) first = cell;
+    }
+    return first;
+  };
+
+  Game.prototype.useDoor = function (block) {
+    var target = Math.round(Number(block.target));
+    if (!(target >= 1 && target <= this.project.levels.length)) return;
+    this.onEvent('exit');
+    this.loadLevel(target - 1, this.levelIndex);
+  };
+
+  Game.prototype.blockAt = function (cx, cy) {
+    if (cx < 0 || cx >= this.cols || cy < 0 || cy >= ROWS) return null;
+    return this.project.blocks[this.cells[cy * this.cols + cx]] || null;
+  };
+
+  Game.prototype.isSolid = function (cx, cy) {
+    if (cx < 0 || cx >= this.cols) return true;
+    if (cy < 0) return false;
+    if (cy >= ROWS) return true;
+    var b = this.project.blocks[this.cells[cy * this.cols + cx]];
+    return !!b && b.kind === 'solid';
+  };
+
+  Game.prototype.kindAt = function (cx, cy) {
+    var block = this.blockAt(cx, cy);
+    return block ? block.kind : 'solid';
+  };
+
+  /* The hero holds a ladder when one is in the cell at his centre column and
+     either at his feet or just above them, so both ends of a ladder work. */
+  Game.prototype.onLadder = function () {
+    var p = this.player;
+    var col = Math.floor((p.x + p.w / 2) / CELL);
+    var row = Math.floor((p.y + p.h - 1) / CELL);
+    return this.kindAt(col, row) === 'ladder' || this.kindAt(col, row - 1) === 'ladder';
+  };
+
+  /* True while the hero's body would still be on a ladder at that height, so
+     climbing stops exactly at the top of the topmost ladder cell. */
+  Game.prototype.canClimbTo = function (y) {
+    var p = this.player;
+    var col = Math.floor((p.x + p.w / 2) / CELL);
+    var feet = y + p.h - 1;
+    return this.kindAt(col, Math.floor(feet / CELL)) === 'ladder' ||
+           this.kindAt(col, Math.floor((feet - 1) / CELL)) === 'ladder';
+  };
+
+  /* Move vertically a pixel at a time, stopping at solid blocks only. */
+  Game.prototype.climb = function (dy) {
+    var p = this.player;
+    if (!dy) return false;
+    var step = dy > 0 ? 1 : -1;
+    var remaining = Math.abs(dy);
+    var moved = false;
+    while (remaining > 0) {
+      var amount = remaining > 1 ? 1 : remaining;
+      var ny = p.y + step * amount;
+      if (this.hits(p.x, ny)) break;
+      if (!this.canClimbTo(ny)) break;
+      p.y = ny;
+      remaining -= amount;
+      moved = true;
+    }
+    return moved;
+  };
+
+  /* Keep the hero in the middle of the view, easing in when he walks, but
+     never show anything outside the room. A one-screen room never scrolls. */
+  Game.prototype.updateCamera = function (snap) {
+    var half = SGM.SCREEN_W / 2;
+    var target = this.player.x + this.player.w / 2 - half;
+    var maxX = Math.max(0, this.width - SGM.SCREEN_W);
+    if (target < 0) target = 0;
+    if (target > maxX) target = maxX;
+    if (snap) {
+      this.cameraX = target;
+    } else {
+      this.cameraX += (target - this.cameraX) * 0.18;
+      if (Math.abs(target - this.cameraX) < 0.5) this.cameraX = target;
+    }
+  };
+
+  Game.prototype.hits = function (x, y) {
+    var p = this.player;
+    var x0 = Math.floor(x / CELL);
+    var x1 = Math.floor((x + p.w - 0.001) / CELL);
+    var y0 = Math.floor(y / CELL);
+    var y1 = Math.floor((y + p.h - 0.001) / CELL);
+    for (var cy = y0; cy <= y1; cy++) {
+      for (var cx = x0; cx <= x1; cx++) {
+        if (this.isSolid(cx, cy)) return true;
+      }
+    }
+    return false;
+  };
+
+  Game.prototype.moveX = function (dx) {
+    var p = this.player;
+    if (!dx) return;
+    var step = dx > 0 ? 1 : -1;
+    var remaining = Math.abs(dx);
+    while (remaining > 0) {
+      var amount = remaining > 1 ? 1 : remaining;
+      var nx = p.x + step * amount;
+      if (this.hits(nx, p.y)) { p.vx = 0; return; }
+      p.x = nx;
+      remaining -= amount;
+    }
+  };
+
+  Game.prototype.moveY = function (dy) {
+    var p = this.player;
+    if (!dy) return '';
+    var step = dy > 0 ? 1 : -1;
+    var remaining = Math.abs(dy);
+    while (remaining > 0) {
+      var amount = remaining > 1 ? 1 : remaining;
+      var ny = p.y + step * amount;
+      if (this.hits(p.x, ny)) { p.vy = 0; return step > 0 ? 'floor' : 'ceil'; }
+      p.y = ny;
+      remaining -= amount;
+    }
+    return '';
+  };
+
+  Game.prototype.update = function (dt) {
+    if (this.state === 'title') {
+      if (this.keys.jump || this.keys.up) this.startGame();
+      return;
+    }
+    if (this.state !== 'playing') {
+      if (this.titleTimer > 0) {
+        this.titleTimer -= dt;
+        if (this.titleTimer <= 0) this.showTitle();
+      }
+      return;
+    }
+    var p = this.player;
+
+    var dir = 0;
+    if (this.keys.left) dir -= 1;
+    if (this.keys.right) dir += 1;
+    if (dir !== 0) {
+      p.face = dir;
+      p.anim += dt * 9;
+    }
+    p.vx = dir * WALK;
+    this.moveX(p.vx * dt);
+
+    var onLadder = this.onLadder();
+    var climbing = false;
+
+    if (onLadder && (this.keys.up || this.keys.down)) {
+      climbing = this.climb((this.keys.up ? -CLIMB : CLIMB) * dt);
+      if (climbing) {
+        p.vy = 0;
+        p.onGround = false;
+        p.anim += dt * 7;
+      }
+    }
+
+    if (dir === 0 && !climbing) p.anim = 0;
+
+    if (!climbing) {
+      if ((this.keys.jump || this.keys.up) && p.onGround && !onLadder) {
+        p.vy = -JUMP;
+        p.onGround = false;
+        this.onEvent('jump');
+      }
+
+      var grounded = this.hits(p.x, p.y + 1);
+      if (onLadder && !grounded) {
+        /* holding the ladder: no fall, no jump, you climb or step off */
+        p.vy = 0;
+        p.anim = 0;
+      } else {
+        p.vy += GRAVITY * dt;
+        if (p.vy > TERMINAL) p.vy = TERMINAL;
+      }
+
+      var landing = this.moveY(p.vy * dt);
+      p.onGround = landing === 'floor';
+    }
+
+    this.updateCamera(false);
+
+    this.updateEnemies(dt);
+    this.updateShots(dt);
+    if (this.state !== 'playing') return;
+    this.checkCells();
+    if (this.state !== 'playing') return;
+    this.checkEnemies();
+  };
+
+  Game.prototype.enemyBlocked = function (nx, y, dir) {
+    var x0 = Math.floor(nx / CELL);
+    var x1 = Math.floor((nx + CELL - 0.001) / CELL);
+    var y0 = Math.floor(y / CELL);
+    var y1 = Math.floor((y + CELL - 0.001) / CELL);
+    var front = dir > 0 ? x1 : x0;
+    for (var cy = y0; cy <= y1; cy++) {
+      if (this.isSolid(front, cy)) return true;
+    }
+    return false;
+  };
+
+  Game.prototype.updateEnemies = function (dt) {
+    var sprites = this.project.sprites;
+    for (var i = 0; i < this.enemies.length; i++) {
+      var e = this.enemies[i];
+      var sprite = sprites[e.sprite];
+      if (!sprite) continue;
+      var speed = sprite.speed || 16;
+      var behaviour = sprite.behaviour || 'patrol';
+
+      if (behaviour === 'patrol' || behaviour === 'chaser') {
+        if (behaviour === 'chaser') {
+          if (this.player.x > e.x + 1) e.dir = 1;
+          else if (this.player.x < e.x - 1) e.dir = -1;
+        }
+        var nx = e.x + e.dir * speed * dt;
+        if (this.enemyBlocked(nx, e.y, e.dir)) {
+          e.dir = -e.dir;
+        } else {
+          e.x = nx;
+        }
+      } else if (behaviour === 'jumper') {
+        e.timer += dt;
+        e.y = e.baseY - Math.abs(Math.sin(e.timer * 2.2)) * 10;
+      }
+
+      if (sprite.frames.length > 1) {
+        e.anim += dt;
+        if (e.anim > 0.18) {
+          e.anim = 0;
+          e.frame = (e.frame + 1) % sprite.frames.length;
+        }
+      }
+    }
+  };
+
+  /* Fire a bullet the way the hero faces, then fly every bullet straight on
+     until it meets something; the cooldown keeps the screen from flooding. */
+  Game.prototype.updateShots = function (dt) {
+    if (this.fireCooldown > 0) this.fireCooldown -= dt;
+
+    if (this.keys.fire && this.fireCooldown <= 0) {
+      this.shoot();
+      this.fireCooldown = SHOT_GAP;
+    }
+
+    var flying = [];
+    for (var i = 0; i < this.bullets.length; i++) {
+      var shot = this.bullets[i];
+      shot.x += shot.dir * SHOT * dt;
+      if (!this.shotHits(shot)) flying.push(shot);
+    }
+    this.bullets = flying;
+  };
+
+  Game.prototype.shoot = function () {
+    var p = this.player;
+    var dir = p.face < 0 ? -1 : 1;
+    this.bullets.push({
+      x: dir > 0 ? p.x + p.w : p.x - 4,
+      y: p.y + 3,
+      w: 4,
+      h: 2,
+      dir: dir
+    });
+  };
+
+  /* True when a bullet is done: it left the room, met a solid block, or
+     touched a bad guy, which it knocks out. */
+  Game.prototype.shotHits = function (shot) {
+    if (shot.x + shot.w <= 0 || shot.x >= this.width) return true;
+    if (shot.y + shot.h <= 0 || shot.y >= ROWS * CELL) return true;
+
+    var x0 = Math.floor(shot.x / CELL);
+    var x1 = Math.floor((shot.x + shot.w - 0.001) / CELL);
+    var y0 = Math.floor(shot.y / CELL);
+    var y1 = Math.floor((shot.y + shot.h - 0.001) / CELL);
+    for (var cy = y0; cy <= y1; cy++) {
+      for (var cx = x0; cx <= x1; cx++) {
+        if (this.isSolid(cx, cy)) return true;
+      }
+    }
+
+    for (var i = 0; i < this.enemies.length; i++) {
+      var e = this.enemies[i];
+      if (shot.x < e.x + CELL && shot.x + shot.w > e.x &&
+          shot.y < e.y + CELL && shot.y + shot.h > e.y) {
+        this.enemies.splice(i, 1);
+        return true;
+      }
+    }
+    return false;
+  };
+
+  Game.prototype.checkCells = function () {
+    var p = this.player;
+    var x0 = Math.floor(p.x / CELL);
+    var x1 = Math.floor((p.x + p.w - 0.001) / CELL);
+    var y0 = Math.floor(p.y / CELL);
+    var y1 = Math.floor((p.y + p.h - 0.001) / CELL);
+    var onDoor = false;
+    for (var cy = y0; cy <= y1; cy++) {
+      for (var cx = x0; cx <= x1; cx++) {
+        if (cx < 0 || cx >= this.cols || cy < 0 || cy >= ROWS) continue;
+        var idx = cy * this.cols + cx;
+        var b = this.project.blocks[this.cells[idx]];
+        if (!b) continue;
+        if (b.kind === 'pickup') {
+          this.cells[idx] = 0;
+          this.score += SGM.gamePickupScore(this.project);
+          this.onEvent('score', this.score);
+        } else if (b.kind === 'hazard') {
+          this.die('hazard');
+          return;
+        } else if (b.kind === 'exit') {
+          this.reachExit();
+          return;
+        } else if (b.kind === 'door') {
+          onDoor = true;
+          if (!this.doorLock) {
+            this.useDoor(b);
+            return;
+          }
+        }
+      }
+    }
+    if (!onDoor) this.doorLock = false;
+  };
+
+  Game.prototype.checkEnemies = function () {
+    var p = this.player;
+    for (var i = 0; i < this.enemies.length; i++) {
+      var e = this.enemies[i];
+      if (e.x < p.x + p.w && e.x + CELL > p.x && e.y < p.y + p.h && e.y + CELL > p.y) {
+        this.die('enemy');
+        return;
+      }
+    }
+  };
+
+  Game.prototype.die = function (cause) {
+    if (this.state !== 'playing') return;
+    this.onEvent('death', cause || 'hazard');
+    this.lives -= 1;
+    this.onEvent('lives', this.lives);
+    if (this.lives <= 0) {
+      this.state = 'gameover';
+      this.onEvent('gameover', this.score);
+      this.endMessage();
+      return;
+    }
+    this.player.x = this.startCell.x * CELL + 1;
+    this.player.y = this.startCell.y * CELL;
+    this.player.vx = 0;
+    this.player.vy = 0;
+    this.player.onGround = false;
+    this.player.anim = 0;
+    this.doorLock = true;
+    this.updateCamera(true);
+  };
+
+  Game.prototype.reachExit = function () {
+    if (this.state !== 'playing') return;
+    this.onEvent('exit');
+    var next = this.levelIndex + 1;
+    if (next < this.project.levels.length) {
+      this.loadLevel(next);
+    } else {
+      this.state = 'won';
+      this.onEvent('win', this.score);
+      this.endMessage();
+    }
+  };
+
+  Game.prototype.render = function () {
+    var s = this.screen;
+    var blocks = this.project.blocks;
+    var camera = Math.round(this.cameraX);
+    var firstCol = Math.max(0, Math.floor(camera / CELL));
+    s.clear(0);
+
+    for (var row = 0; row < ROWS; row++) {
+      for (var step = 0; step <= SGM.COLS; step++) {
+        var cx = firstCol + step;
+        if (cx >= this.cols) break;
+        var idx = this.cells[row * this.cols + cx];
+        if (!idx) continue;
+        var b = blocks[idx];
+        if (!b) continue;
+        s.drawBitsAt(cx * CELL - camera, row * CELL, this.blockBits[idx], SGM.inkIndex(b), SGM.paperIndex(b));
+      }
+    }
+
+    /* the title screen is the chosen room with the game name over it */
+    if (this.state === 'title') {
+      this.drawTitle();
+      s.present();
+      return;
+    }
+
+    var sprites = this.project.sprites;
+    for (var i = 0; i < this.enemies.length; i++) {
+      var e = this.enemies[i];
+      var enemy = sprites[e.sprite];
+      var frames = this.spriteBits[e.sprite];
+      if (!enemy || !frames) continue;
+      var frame = frames[e.frame % frames.length];
+      var ex = e.x - camera;
+      if (ex < -CELL || ex > SGM.SCREEN_W) continue;
+      s.drawSprite(ex, e.y, frame, SGM.inkIndex(enemy));
+    }
+
+    var hero = sprites[this.playerSprite];
+    var heroFrames = this.spriteBits[this.playerSprite];
+    if (hero && heroFrames) {
+      var p = this.player;
+      var heroFrame = heroFrames[0];
+      if (heroFrames.length > 1 && p.anim > 0) {
+        heroFrame = heroFrames[Math.floor(p.anim) % heroFrames.length];
+      }
+      s.drawSprite(p.x - camera, p.y, heroFrame, SGM.inkIndex(hero));
+    }
+
+    /* bullets are small bright bars over everything else */
+    for (var b = 0; b < this.bullets.length; b++) {
+      var shot = this.bullets[b];
+      var sx = Math.round(shot.x - camera);
+      var sy = Math.round(shot.y);
+      for (var by = 0; by < shot.h; by++) {
+        for (var bx = 0; bx < shot.w; bx++) s.plot(sx + bx, sy + by, 14);
+      }
+    }
+
+    s.present();
+  };
+
+  Game.prototype.loop = function (ts) {
+    if (!this.running) return;
+    if (!this.last) this.last = ts;
+    var dt = (ts - this.last) / 1000;
+    this.last = ts;
+    if (dt > 0.05) dt = 0.05;
+    if (dt < 0) dt = 0;
+    this.update(dt);
+    this.render();
+    this.raf = requestAnimationFrame(this._loop);
+  };
+
+  Game.prototype.start = function () {
+    if (this.running) return;
+    this.running = true;
+    this.last = 0;
+    window.addEventListener('keydown', this._keyDown);
+    window.addEventListener('keyup', this._keyUp);
+    this.raf = requestAnimationFrame(this._loop);
+  };
+
+  Game.prototype.stop = function () {
+    this.running = false;
+    if (this.raf) {
+      cancelAnimationFrame(this.raf);
+      this.raf = null;
+    }
+    window.removeEventListener('keydown', this._keyDown);
+    window.removeEventListener('keyup', this._keyUp);
+  };
+
+  Game.prototype.setKey = function (name, down) {
+    if (name in this.keys) this.keys[name] = !!down;
+  };
+
+  Game.prototype.handleKey = function (e, down) {
+    var k = e.key;
+    var used = true;
+    if (k === 'ArrowLeft' || k === 'a' || k === 'A') this.keys.left = down;
+    else if (k === 'ArrowRight' || k === 'd' || k === 'D') this.keys.right = down;
+    else if (k === 'ArrowUp' || k === 'w' || k === 'W') this.keys.up = down;
+    else if (k === 'ArrowDown' || k === 's' || k === 'S') this.keys.down = down;
+    else if (k === ' ' || k === 'Spacebar' || k === 'z' || k === 'Z') this.keys.jump = down;
+    else if (k === 'x' || k === 'X') this.keys.fire = down;
+    else used = false;
+    if (used && e.preventDefault) e.preventDefault();
+  };
+
+  Game.prototype.restart = function () {
+    this.state = 'playing';
+    this.prepare();
+    this.begin();
+  };
+
+  SGM.Game = Game;
+})(window.SGM);
