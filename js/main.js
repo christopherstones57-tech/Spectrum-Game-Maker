@@ -34,6 +34,7 @@
         app.panels.tape.render();
         app.panels.save.render();
         app.panels.saves.render();
+        app.panels.wipe.render();
         app.panels.help.render();
         SGM.store.save(next);
         refreshMemory();
@@ -89,6 +90,7 @@
     app.panels.tape = SGM.createTapePanel(document.getElementById('panel-tape'), app);
     app.panels.save = SGM.createSavePanel(document.getElementById('panel-save'), app);
     app.panels.saves = SGM.createSavesPanel(document.getElementById('panel-saves'), app);
+    app.panels.wipe = SGM.createWipePanel(document.getElementById('panel-wipe'), app);
     app.panels.help = SGM.createHelpPanel(document.getElementById('panel-help'));
 
     refreshMemory();
@@ -115,6 +117,7 @@
       if (name === 'tape') app.panels.tape.render();
       if (name === 'save') app.panels.save.render();
       if (name === 'saves') app.panels.saves.render();
+      if (name === 'wipe') app.panels.wipe.render();
       if (name === 'help') app.panels.help.render();
     }
 

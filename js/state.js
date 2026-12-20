@@ -282,6 +282,29 @@
     };
   };
 
+  /* A wiped game: nothing drawn anywhere, just the empty cell to paint from,
+     the hero, the stock sounds and one blank room. */
+  SGM.wipedProject = function () {
+    var level = SGM.blankLevel('Room 1');
+    for (var i = 0; i < level.cells.length; i++) level.cells[i] = 0;
+    return {
+      version: 1,
+      name: 'My First Game',
+      target: 48,
+      lives: 3,
+      pickupScore: 1,
+      jump: 200,
+      walk: 70,
+      titleOn: false,
+      titleRoom: 0,
+      blocks: [SGM.defaultBlocks()[0]],
+      sprites: [SGM.defaultSprites()[0]],
+      sounds: SGM.defaultSounds(),
+      levels: [level],
+      activeLevel: 0
+    };
+  };
+
   SGM.normalise = function (project) {
     var p = project || SGM.defaultProject();
     if (!p.blocks || !p.blocks.length) p.blocks = SGM.defaultBlocks();

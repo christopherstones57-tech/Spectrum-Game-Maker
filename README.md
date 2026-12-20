@@ -53,6 +53,10 @@ over a golden starburst.
   delete any save from the list later.
 - **View instructions** — the full guide to the app in one place: what it is, a quick start, every
   tab and its controls, memory and the exports.
+- **Wipe game** — wipe the game and all its blocks: every block but the empty cell is deleted, the
+  rooms are blanked and cut back to one, the bad guys, sounds, Game settings and game name go back to
+  the defaults, leaving an empty game to build again. It asks first, and the saves in the Saves tab
+  are kept.
 
 ## Memory
 
@@ -92,6 +96,7 @@ than one screen flips to its next screen at the edge rather than scrolling smoot
 - `js/z80.js`, `js/export-tap.js`, `js/z80cpu.js` — the assembler, the export engine and the
   emulator that tests and runs it
 - `js/ui-blocks.js`, `js/ui-sprites.js`, `js/ui-sounds.js`, `js/ui-level.js`, `js/ui-map.js`,
-  `js/ui-play.js`, `js/ui-tape.js`, `js/ui-save.js`, `js/ui-saves.js`, `js/ui-help.js` — panels
+  `js/ui-play.js`, `js/ui-tape.js`, `js/ui-save.js`, `js/ui-saves.js`, `js/ui-wipe.js`,
+  `js/ui-help.js` — panels
 - `js/panbox.js` — the scroll box the pixel editors sit in
 - `js/main.js` — tabs, storage wiring, memory meter, and the opening splash

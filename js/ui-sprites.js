@@ -415,6 +415,12 @@
 
     return {
       render: function () {
+        if (selected >= project().sprites.length) {
+          selected = 0;
+          frame = 0;
+        }
+        var s = current();
+        if (s && frame >= s.frames.length) frame = 0;
         drawSwatches();
         syncForm();
         layoutPan();

@@ -457,6 +457,8 @@
 
     return {
       render: function () {
+        if (selectedBlock >= project().blocks.length) selectedBlock = 0;
+        if (selectedSprite >= project().sprites.length) selectedSprite = 0;
         drawLevelSelect();
         drawPalette();
         render();

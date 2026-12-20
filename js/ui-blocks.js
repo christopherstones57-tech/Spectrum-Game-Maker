@@ -368,6 +368,7 @@
 
     return {
       render: function () {
+        if (selected >= project().blocks.length) selected = 0;
         drawSwatches();
         syncForm();
         layoutPan();

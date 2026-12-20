@@ -198,6 +198,20 @@
         'are working on; the current one is saved first if you want to keep it.' }
     ]);
 
+    addSection('WIPE GAME TAB', [
+      { p: 'Wipes the game and all its blocks, leaving an empty game to build again. Tapping ' +
+        '**Wipe game and all its blocks** asks first, because it cannot be undone.' },
+      { list: [
+        'Every block you drew is deleted and the Blocks tab is left with just the empty cell, ' +
+        'which is always block 0.',
+        'Every room is blanked of blocks and bad guys and cut back to one blank room with the ' +
+        'start point where it began.',
+        'The bad guys go back to the hero alone, and the sounds and Game settings back to their ' +
+        'defaults.',
+        'The game name goes back to My First Game. The named saves in the Saves tab are kept.'
+      ] }
+    ]);
+
     addSection('MEMORY', [
       { p: 'The footer and the Save tab show what the finished game would cost on the target ' +
         'machine: 6912 bytes of screen, the engine and stack, then 9 bytes per block and per ' +
