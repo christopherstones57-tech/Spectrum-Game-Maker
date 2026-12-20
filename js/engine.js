@@ -253,22 +253,26 @@
   };
 
   /* The hero holds a ladder when one is in the cell at his centre column and
-     either at his feet or just above them, so both ends of a ladder work. */
+     either at his feet, just above them, or just below them: standing on the
+     top of a ladder counts, so he can step off it to either side. */
   Game.prototype.onLadder = function () {
     var p = this.player;
     var col = Math.floor((p.x + p.w / 2) / CELL);
     var row = Math.floor((p.y + p.h - 1) / CELL);
-    return this.kindAt(col, row) === 'ladder' || this.kindAt(col, row - 1) === 'ladder';
+    return this.kindAt(col, row) === 'ladder' || this.kindAt(col, row - 1) === 'ladder' ||
+           this.kindAt(col, row + 1) === 'ladder';
   };
 
   /* True while the hero's body would still be on a ladder at that height, so
-     climbing stops exactly at the top of the topmost ladder cell. */
+     climbing stops with him on top of the topmost ladder cell, level with the
+     blocks beside it, ready to walk off either way. */
   Game.prototype.canClimbTo = function (y) {
     var p = this.player;
     var col = Math.floor((p.x + p.w / 2) / CELL);
     var feet = y + p.h - 1;
     return this.kindAt(col, Math.floor(feet / CELL)) === 'ladder' ||
-           this.kindAt(col, Math.floor((feet - 1) / CELL)) === 'ladder';
+           this.kindAt(col, Math.floor((feet - 1) / CELL)) === 'ladder' ||
+           this.kindAt(col, Math.floor((feet + 1) / CELL)) === 'ladder';
   };
 
   /* Move vertically a pixel at a time, stopping at solid blocks only. */
@@ -282,7 +286,18 @@
       var amount = remaining > 1 ? 1 : remaining;
       var ny = p.y + step * amount;
       if (this.hits(p.x, ny)) break;
-      if (!this.canClimbTo(ny)) break;
+      if (!this.canClimbTo(ny)) {
+        /* climbing up past the top of the ladder: stand him exactly on its
+           top surface, level with the blocks beside it */
+        if (step < 0) {
+          var top = Math.floor(p.y / CELL) * CELL;
+          if (top < p.y) {
+            p.y = top;
+            moved = true;
+          }
+        }
+        break;
+      }
       p.y = ny;
       remaining -= amount;
       moved = true;
