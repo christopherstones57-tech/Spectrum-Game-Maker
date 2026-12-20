@@ -199,8 +199,9 @@
     ]);
 
     addSection('WIPE GAME TAB', [
-      { p: 'Wipes the game and all its blocks, leaving an empty game to build again. Tapping ' +
-        '**Wipe game and all its blocks** asks first, because it cannot be undone.' },
+      { p: 'Wipes the game and all its blocks, leaving an empty game to build again, or puts the ' +
+        'demo game back. Tapping **Wipe game and all its blocks** asks first, because it cannot ' +
+        'be undone.' },
       { list: [
         'Every block you drew is deleted and the Blocks tab is left with just the empty cell, ' +
         'which is always block 0.',
@@ -208,7 +209,11 @@
         'start point where it began.',
         'The bad guys go back to the hero alone, and the sounds and Game settings back to their ' +
         'defaults.',
-        'The game name goes back to My First Game. The named saves in the Saves tab are kept.'
+        'The game name goes back to My First Game. The named saves in the Saves tab are kept.',
+        '**Restore demo game** puts the demo game, Spectrum Demo, back: a ladder up to the exit, ' +
+        'a key and a locked gate, crumbling bridges over spikes, linked doors, a gunner who shoots ' +
+        'back, a room two screens wide and a title screen. It asks first too, because it replaces ' +
+        'the game you are working on; the named saves in the Saves tab are kept.'
       ] }
     ]);
 

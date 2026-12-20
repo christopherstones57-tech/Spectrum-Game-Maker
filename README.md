@@ -56,7 +56,11 @@ over a golden starburst.
 - **Wipe game** — wipe the game and all its blocks: every block but the empty cell is deleted, the
   rooms are blanked and cut back to one, the bad guys, sounds, Game settings and game name go back to
   the defaults, leaving an empty game to build again. It asks first, and the saves in the Saves tab
-  are kept.
+  are kept. **Restore demo game** puts the demo game, Spectrum Demo, back: three rooms (Courtyard,
+  Vault and Sky Run, two screens wide) with a ladder up to an exit, a key and a locked gate,
+  crumbling bridges over spikes, linked doors, a gunner who shoots back and a title screen over the
+  first room. It asks first too, because it replaces the game being worked on; the saves in the
+  Saves tab are kept.
 
 ## Memory
 
@@ -90,6 +94,7 @@ than one screen flips to its next screen at the edge rather than scrolling smoot
 
 - `js/spectrum.js` — palette, attribute model, pixel screen with `drawBits` / `drawSprite`
 - `js/state.js` — project model, defaults, the memory report and storage
+- `js/demo.js` — the demo game put back by Restore demo game
 - `js/sound.js` — the beeper: note names and frequencies, the square-wave player and the button-press beep
 - `js/font.js` — the 8x8 block font the title screen draws the game name with
 - `js/engine.js` — the game engine (physics, collisions, enemies, rendering, title screen)
