@@ -934,6 +934,7 @@
     return {
       binary: binary,
       start: ORG,
+      labels: code.labels,
       layout: {
         code: ORG,
         codeBytes: first.bytes.length,
@@ -960,6 +961,13 @@
 
   SGM.tapBinary = function (project) {
     return build(project).binary;
+  };
+
+  /* The assembled program with its entry point and label addresses, for the
+     tape test screen that runs it in the app's own emulator. */
+  SGM.tapProgram = function (project) {
+    var built = build(project);
+    return { binary: built.binary, start: built.start, labels: built.labels };
   };
 
   function tapBlock(flag, payload) {

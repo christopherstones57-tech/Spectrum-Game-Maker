@@ -41,7 +41,39 @@
     canvas.width = 8;
     canvas.height = 8;
     canvas.className = 'pixel-canvas';
-    editCol.appendChild(canvas);
+    var canvasFrame = SGM.el('div', 'pixel-frame');
+    canvasFrame.appendChild(canvas);
+    canvasFrame.appendChild(SGM.el('div', 'pixel-grid'));
+    var pan = SGM.createPanBox();
+    pan.view.appendChild(canvasFrame);
+    editCol.appendChild(pan.box);
+
+    /* Zoom and the viewing box: the grid grows in steps, and the scroll bars
+       move a grid too big for its frame. */
+    var zoom = 1;
+    var MIN_ZOOM = 1;
+    var MAX_ZOOM = 3;
+
+    function layoutPan() {
+      var size = 168 * zoom;
+      canvasFrame.style.width = size + 'px';
+      canvasFrame.style.height = size + 'px';
+      canvasFrame.style.maxWidth = 'none';
+
+      var panelW = root.clientWidth || (window.innerWidth - 24);
+      var maxW = Math.max(120, panelW - 34);
+      var maxH = Math.min(480, Math.max(180, window.innerHeight - 240));
+      var viewW = Math.min(size, maxW);
+      var viewH = Math.min(size, maxH);
+
+      pan.view.style.width = viewW + 'px';
+      pan.view.style.height = viewH + 'px';
+      pan.box.style.width = (viewW + 26) + 'px';
+      pan.box.style.height = (viewH + 26) + 'px';
+      pan.update();
+    }
+
+    window.addEventListener('resize', layoutPan);
 
     var frameRow = SGM.el('div', 'btn-row');
     var frameLabel = SGM.el('span', 'hint', 'Frame 1');
@@ -117,8 +149,16 @@
     var tools = SGM.el('div', 'btn-row');
     var clearButton = SGM.el('button', 'btn', 'Clear frame');
     var copyButton = SGM.el('button', 'btn', 'Copy to next frame');
+    var flipButton = SGM.el('button', 'btn', 'Flip \u2194');
+    var mirrorButton = SGM.el('button', 'btn', 'Mirror \u2195');
+    var zoomOutButton = SGM.el('button', 'btn', 'Zoom \u2212');
+    var zoomInButton = SGM.el('button', 'btn', 'Zoom +');
     tools.appendChild(clearButton);
     tools.appendChild(copyButton);
+    tools.appendChild(flipButton);
+    tools.appendChild(mirrorButton);
+    tools.appendChild(zoomOutButton);
+    tools.appendChild(zoomInButton);
     editCol.appendChild(tools);
 
     editCol.appendChild(SGM.el('p', 'hint', 'Tap or drag on the grid to toggle pixels.'));
@@ -265,6 +305,40 @@
       app.save();
     });
 
+    /* turn the frame over left to right, and top to bottom */
+    flipButton.addEventListener('click', function () {
+      var s = current();
+      if (!s) return;
+      var rows = s.frames[frame] || s.frames[0];
+      s.frames[frame] = rows.map(function (row) {
+        return String(row).split('').reverse().join('');
+      });
+      paintCanvas();
+      drawSwatches();
+      app.save();
+    });
+
+    mirrorButton.addEventListener('click', function () {
+      var s = current();
+      if (!s) return;
+      var rows = s.frames[frame] || s.frames[0];
+      s.frames[frame] = rows.slice().reverse();
+      paintCanvas();
+      drawSwatches();
+      app.save();
+    });
+
+    function setZoom(next) {
+      zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, next));
+      zoomOutButton.disabled = zoom <= MIN_ZOOM;
+      zoomInButton.disabled = zoom >= MAX_ZOOM;
+      layoutPan();
+    }
+
+    zoomOutButton.addEventListener('click', function () { setZoom(zoom - 1); });
+    zoomInButton.addEventListener('click', function () { setZoom(zoom + 1); });
+    zoomOutButton.disabled = true;
+
     function cellFromEvent(event) {
       var rect = canvas.getBoundingClientRect();
       var x = Math.floor((event.clientX - rect.left) / rect.width * 8);
@@ -337,7 +411,14 @@
 
     drawSwatches();
     syncForm();
+    layoutPan();
 
-    return { render: function () { drawSwatches(); syncForm(); } };
+    return {
+      render: function () {
+        drawSwatches();
+        syncForm();
+        layoutPan();
+      }
+    };
   };
 })(window.SGM);

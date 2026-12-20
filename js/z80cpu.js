@@ -16,6 +16,8 @@
     this.im = 0;
     this.halts = 0;
     this.steps = 0;
+    /* A function (port) giving the byte an IN reads, or null for 0xff. */
+    this.input = null;
   }
 
   Cpu.prototype.rb = function (a) { return this.mem[a & 0xffff]; };
@@ -328,8 +330,10 @@
       case 0xfe: this.compare(this.rb(this.pc)); this.pc = (this.pc + 1) & 0xffff; return;
 
       case 0xdb: {
+        var lowPort = this.rb(this.pc);
         this.pc = (this.pc + 1) & 0xffff;
-        this.a = 0xff;
+        var port = ((this.a << 8) | lowPort) & 0xffff;
+        this.a = this.input ? (this.input(port) & 0xff) : 0xff;
         return;
       }
       case 0xd3: this.pc = (this.pc + 1) & 0xffff; return;
@@ -507,6 +511,8 @@
     while (text.length < 4) text = '0' + text;
     return '#' + text;
   }
+
+  SGM.Z80Cpu = Cpu;
 
   /* Assemble the project's engine, run it, and report what happened. */
   SGM.tapSelfTest = function (project) {

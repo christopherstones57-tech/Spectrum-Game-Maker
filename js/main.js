@@ -29,7 +29,9 @@
         app.panels.sprites.render();
         app.panels.sounds.render();
         app.panels.level.render();
+        app.panels.map.render();
         app.panels.play.render();
+        app.panels.tape.render();
         app.panels.save.render();
         SGM.store.save(next);
         refreshMemory();
@@ -80,7 +82,9 @@
     app.panels.sprites = SGM.createSpritesPanel(document.getElementById('panel-sprites'), app);
     app.panels.sounds = SGM.createSoundsPanel(document.getElementById('panel-sounds'), app);
     app.panels.level = SGM.createLevelPanel(document.getElementById('panel-level'), app);
+    app.panels.map = SGM.createMapPanel(document.getElementById('panel-map'), app);
     app.panels.play = SGM.createPlayPanel(document.getElementById('panel-play'), app);
+    app.panels.tape = SGM.createTapePanel(document.getElementById('panel-tape'), app);
     app.panels.save = SGM.createSavePanel(document.getElementById('panel-save'), app);
 
     refreshMemory();
@@ -97,9 +101,14 @@
         tabButtons[j].classList.toggle('active', tabButtons[j].getAttribute('data-tab') === name);
       }
       if (name !== 'play') app.panels.play.stop();
+      if (name !== 'tape') app.panels.tape.stop();
+      if (name === 'blocks') app.panels.blocks.render();
+      if (name === 'sprites') app.panels.sprites.render();
       if (name === 'sounds') app.panels.sounds.render();
       if (name === 'level') app.panels.level.render();
+      if (name === 'map') app.panels.map.render();
       if (name === 'play') app.panels.play.render();
+      if (name === 'tape') app.panels.tape.render();
       if (name === 'save') app.panels.save.render();
     }
 

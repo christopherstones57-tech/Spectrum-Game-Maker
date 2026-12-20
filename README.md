@@ -9,23 +9,41 @@ Everything is stored in the device's own storage (`localStorage`), so a game sur
 ## The tabs
 
 - **Blocks** — design the 8x8 tiles a level is built from. Each has an ink and paper colour, a
-  bright flag and a type: empty, solid, ladder, hazard, pickup, exit or door. Block 0 is always the
-  empty cell. A ladder is walked through until the hero climbs it. A door carries the number of the
-  room it leads to.
+  bright flag and a type: empty, solid, ladder, hazard, pickup, exit, door, key, locked or
+  crumbling. Block 0 is always the empty cell. A ladder is walked through until the hero climbs it.
+  A door carries the number of the room it leads to. A key is collected like a pickup, and a locked
+  block stands solid until the hero touches it holding a key, which opens it and is spent. A
+  crumbling block stands until the hero steps on it, then breaks away after a moment for the rest of
+  the room. The pixel grid is ruled so every pixel shows, Flip and Mirror turn the tile over left or
+  right or top to bottom, Zoom grows and shrinks the grid, and Full screen blows it up to the whole
+  display.
 - **Bad Guys** — draw the hero and the enemies, 8x8 with a transparent background, up to four
-  frames each. Give an enemy a behaviour (patrol, chase, jump, stay put) and a speed.
+  frames each. Flip and Mirror turn the frame you are drawing over either way, and Zoom grows and
+  shrinks the grid. Both pixel editors sit in a viewing box with large scroll bars on the bottom
+  and the right for when the grid is bigger than the screen. Give an enemy a behaviour (patrol,
+  chase, jump, shoot at the hero, stay put) and a
+  speed. A shooter stays put and fires a bullet along its row towards the hero every second or so;
+  a bullet that touches the hero costs him a life, and bullets stop at solid blocks and at the edge
+  of the room.
 - **Sounds** — a short beep pattern for the bad guy, pickup, jump, death and exit: a list of note
   pitches and durations drawn as a bar chart, played with a square-wave oscillator. Playing the room
   in the Play tab plays them as their events happen.
-- **Level** — a room is one Spectrum screen of 32x24 cells. Paint blocks, place bad guys, set the
-  start point. Extra rooms each cost 768 bytes of memory. The doors list shows every door painted in
+- **Level** — a room is one Spectrum screen of 32x24 cells. Paint blocks, erase cells, place bad guys, set the
+  start point. The cell grid is ruled over the room, and Full screen fits the room to the whole
+  display with the tools and block palette in a scrolling strip. Extra rooms each cost 768 bytes of memory. The doors list shows every door painted in
   a room and the room it leads to, warning when it leads nowhere; the hero arrives at the matching
   door of the target room, or at its start when there is none.
+- **Map** — a card per room with a thumbnail, its number and name, and a line for every exit and
+  door naming the room it reaches, with a door that leads nowhere in red. Tap a card to make that
+  room the active one and open it in the Level tab.
 - **Play** — run the room you are editing and on through the rest: walk, jump, climb, shoot, collect, avoid
   spikes and enemies, reach the exit. Arrow keys / A-D, up and down on a ladder, space to jump, X or the
-  SHOOT button to fire a bullet that knocks out a bad guy, or the on-screen pad. The Game settings section sets the starting lives, what a pickup is worth, and an
+  SHOOT button to fire a bullet that knocks out a bad guy, or the on-screen pad. The Game settings section sets the starting lives, what a pickup is worth, how high the hero jumps and how fast he walks, and an
   optional title screen: a room of your choice with the game name drawn in Spectrum block letters,
   shown before play and again when the game ends. Lives and score sit over the game as you play.
+- **Tape** — the tape test screen: the assembled Z80 program runs in the app's own emulator inside a
+  grey television-style frame, with Run, Stop and Restart buttons and a status line of frames run,
+  room reached and program counter. O and P walk, SPACE jumps, as on the exported tape.
 - **Save** — the memory map, project download and upload, and the exports: a standalone HTML game, a `.tap` cassette image and a `.sna` 48K snapshot.
 
 ## Memory
@@ -59,7 +77,7 @@ smoothly.
 - `js/font.js` — the 8x8 block font the title screen draws the game name with
 - `js/engine.js` — the game engine (physics, collisions, enemies, rendering, title screen)
 - `js/z80.js`, `js/export-tap.js`, `js/z80cpu.js` — the assembler, the export engine and the
-  emulator that tests it
-- `js/ui-blocks.js`, `js/ui-sprites.js`, `js/ui-sounds.js`, `js/ui-level.js`, `js/ui-play.js`,
-  `js/ui-save.js` — panels
+  emulator that tests and runs it
+- `js/ui-blocks.js`, `js/ui-sprites.js`, `js/ui-sounds.js`, `js/ui-level.js`, `js/ui-map.js`,
+  `js/ui-play.js`, `js/ui-tape.js`, `js/ui-save.js` — panels
 - `js/main.js` — tabs, storage wiring, memory meter

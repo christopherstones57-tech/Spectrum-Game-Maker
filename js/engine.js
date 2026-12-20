@@ -14,6 +14,9 @@
   var CLIMB = 56;
   var SHOT = 240;
   var SHOT_GAP = 0.28;
+  var ENEMY_SHOT = 150;
+  var SHOT_PERIOD = 1.1;
+  var CRUMBLE_TIME = 0.5;
 
   /* Game settings set in the Play tab: the lives a game starts with and the
      score one pickup is worth. */
@@ -27,6 +30,18 @@
     var n = Math.round(Number(project && project.pickupScore));
     if (isNaN(n)) n = 1;
     return Math.max(0, Math.min(100, n));
+  };
+
+  SGM.gameJump = function (project) {
+    var n = Math.round(Number(project && project.jump));
+    if (isNaN(n)) n = JUMP;
+    return Math.max(60, Math.min(320, n));
+  };
+
+  SGM.gameWalk = function (project) {
+    var n = Math.round(Number(project && project.walk));
+    if (isNaN(n)) n = WALK;
+    return Math.max(20, Math.min(200, n));
   };
 
   function Game(screen, project, levelIndex, options) {
@@ -48,7 +63,10 @@
     this.doorLock = false;
     this.titleTimer = 0;
     this.bullets = [];
+    this.enemyShots = [];
     this.fireCooldown = 0;
+    this.keyCount = 0;
+    this.crumble = {};
 
     this._loop = function (ts) { self.loop(ts); };
     this._keyDown = function (e) { self.handleKey(e, true); };
@@ -87,6 +105,7 @@
   Game.prototype.begin = function () {
     this.lives = SGM.gameLives(this.project);
     this.score = 0;
+    this.keyCount = 0;
     this.titleTimer = 0;
     if (this.titleRoomIndex() >= 0) this.showTitle();
     else this.loadLevel(this.startIndex);
@@ -108,7 +127,9 @@
     this.enemies = [];
     this.doorLock = false;
     this.bullets = [];
+    this.enemyShots = [];
     this.fireCooldown = 0;
+    this.crumble = {};
     this.onEvent('title');
   };
 
@@ -116,6 +137,7 @@
   Game.prototype.startGame = function () {
     this.lives = SGM.gameLives(this.project);
     this.score = 0;
+    this.keyCount = 0;
     this.titleTimer = 0;
     this.onEvent('lives', this.lives);
     this.onEvent('score', this.score);
@@ -180,7 +202,9 @@
        steps off it, so two linked doors do not bounce him between rooms. */
     this.doorLock = typeof fromRoom === 'number';
     this.bullets = [];
+    this.enemyShots = [];
     this.fireCooldown = 0;
+    this.crumble = {};
     this.state = 'playing';
     this.updateCamera(true);
     this.onEvent('level', index);
@@ -220,7 +244,7 @@
     if (cy < 0) return false;
     if (cy >= ROWS) return true;
     var b = this.project.blocks[this.cells[cy * this.cols + cx]];
-    return !!b && b.kind === 'solid';
+    return !!b && (b.kind === 'solid' || b.kind === 'locked' || b.kind === 'crumble');
   };
 
   Game.prototype.kindAt = function (cx, cy) {
@@ -346,7 +370,7 @@
       p.face = dir;
       p.anim += dt * 9;
     }
-    p.vx = dir * WALK;
+    p.vx = dir * SGM.gameWalk(this.project);
     this.moveX(p.vx * dt);
 
     var onLadder = this.onLadder();
@@ -365,7 +389,7 @@
 
     if (!climbing) {
       if ((this.keys.jump || this.keys.up) && p.onGround && !onLadder) {
-        p.vy = -JUMP;
+        p.vy = -SGM.gameJump(this.project);
         p.onGround = false;
         this.onEvent('jump');
       }
@@ -384,10 +408,13 @@
       p.onGround = landing === 'floor';
     }
 
+    this.updateCrumble(dt);
+    this.openLocks();
     this.updateCamera(false);
 
     this.updateEnemies(dt);
     this.updateShots(dt);
+    this.updateEnemyShots(dt);
     if (this.state !== 'playing') return;
     this.checkCells();
     if (this.state !== 'playing') return;
@@ -429,6 +456,12 @@
       } else if (behaviour === 'jumper') {
         e.timer += dt;
         e.y = e.baseY - Math.abs(Math.sin(e.timer * 2.2)) * 10;
+      } else if (behaviour === 'shooter') {
+        e.timer += dt;
+        if (e.timer >= SHOT_PERIOD) {
+          e.timer = 0;
+          this.fireEnemyShot(e);
+        }
       }
 
       if (sprite.frames.length > 1) {
@@ -499,6 +532,107 @@
     return false;
   };
 
+  /* A shooting bad guy fires along its own row, towards the hero. */
+  Game.prototype.fireEnemyShot = function (enemy) {
+    var dir = this.player.x < enemy.x ? -1 : 1;
+    this.enemyShots.push({
+      x: dir > 0 ? enemy.x + CELL : enemy.x - 4,
+      y: enemy.y + 3,
+      w: 4,
+      h: 2,
+      dir: dir
+    });
+  };
+
+  Game.prototype.updateEnemyShots = function (dt) {
+    var flying = [];
+    for (var i = 0; i < this.enemyShots.length; i++) {
+      var shot = this.enemyShots[i];
+      shot.x += shot.dir * ENEMY_SHOT * dt;
+      if (!this.enemyShotHits(shot)) flying.push(shot);
+    }
+    this.enemyShots = flying;
+  };
+
+  /* True when a bad guy's bullet is done: it left the room, met a solid
+     block, or touched the hero, which costs him a life. */
+  Game.prototype.enemyShotHits = function (shot) {
+    if (shot.x + shot.w <= 0 || shot.x >= this.width) return true;
+    if (shot.y + shot.h <= 0 || shot.y >= ROWS * CELL) return true;
+
+    var x0 = Math.floor(shot.x / CELL);
+    var x1 = Math.floor((shot.x + shot.w - 0.001) / CELL);
+    var y0 = Math.floor(shot.y / CELL);
+    var y1 = Math.floor((shot.y + shot.h - 0.001) / CELL);
+    for (var cy = y0; cy <= y1; cy++) {
+      for (var cx = x0; cx <= x1; cx++) {
+        if (this.isSolid(cx, cy)) return true;
+      }
+    }
+
+    var p = this.player;
+    if (shot.x < p.x + p.w && shot.x + shot.w > p.x &&
+        shot.y < p.y + p.h && shot.y + shot.h > p.y) {
+      this.die('enemy');
+      return true;
+    }
+    return false;
+  };
+
+  /* A crumbling block stands until the hero steps on it, then breaks away a
+     moment later and is gone for the rest of the room. */
+  Game.prototype.updateCrumble = function (dt) {
+    var p = this.player;
+    if (p.onGround && this.hits(p.x, p.y + 1)) {
+      var row = Math.floor((p.y + p.h) / CELL);
+      if (row >= 0 && row < ROWS) {
+        var x0 = Math.floor(p.x / CELL);
+        var x1 = Math.floor((p.x + p.w - 0.001) / CELL);
+        for (var cx = x0; cx <= x1; cx++) {
+          if (cx < 0 || cx >= this.cols) continue;
+          var idx = row * this.cols + cx;
+          var b = this.project.blocks[this.cells[idx]];
+          if (b && b.kind === 'crumble' && this.crumble[idx] === undefined) {
+            this.crumble[idx] = CRUMBLE_TIME;
+          }
+        }
+      }
+    }
+
+    for (var key in this.crumble) {
+      var left = this.crumble[key] - dt;
+      if (left <= 0) {
+        this.cells[key | 0] = 0;
+        delete this.crumble[key];
+      } else {
+        this.crumble[key] = left;
+      }
+    }
+  };
+
+  /* A key in hand opens the locked block the hero is touching: the block
+     vanishes, the key is spent, and the way is clear. */
+  Game.prototype.openLocks = function () {
+    if (this.keyCount <= 0) return;
+    var p = this.player;
+    var x0 = Math.floor((p.x - 1) / CELL);
+    var x1 = Math.floor((p.x + p.w) / CELL);
+    var y0 = Math.floor((p.y - 1) / CELL);
+    var y1 = Math.floor((p.y + p.h) / CELL);
+    for (var cy = y0; cy <= y1; cy++) {
+      for (var cx = x0; cx <= x1; cx++) {
+        if (cx < 0 || cx >= this.cols || cy < 0 || cy >= ROWS) continue;
+        var idx = cy * this.cols + cx;
+        var b = this.project.blocks[this.cells[idx]];
+        if (b && b.kind === 'locked') {
+          this.cells[idx] = 0;
+          this.keyCount -= 1;
+          return;
+        }
+      }
+    }
+  };
+
   Game.prototype.checkCells = function () {
     var p = this.player;
     var x0 = Math.floor(p.x / CELL);
@@ -516,6 +650,9 @@
           this.cells[idx] = 0;
           this.score += SGM.gamePickupScore(this.project);
           this.onEvent('score', this.score);
+        } else if (b.kind === 'key') {
+          this.cells[idx] = 0;
+          this.keyCount += 1;
         } else if (b.kind === 'hazard') {
           this.die('hazard');
           return;
@@ -635,6 +772,16 @@
       var sy = Math.round(shot.y);
       for (var by = 0; by < shot.h; by++) {
         for (var bx = 0; bx < shot.w; bx++) s.plot(sx + bx, sy + by, 14);
+      }
+    }
+
+    /* a bad guy's bullets are the same bar in bright red */
+    for (var r = 0; r < this.enemyShots.length; r++) {
+      var eshot = this.enemyShots[r];
+      var exs = Math.round(eshot.x - camera);
+      var eys = Math.round(eshot.y);
+      for (var ey = 0; ey < eshot.h; ey++) {
+        for (var exx = 0; exx < eshot.w; exx++) s.plot(exs + exx, eys + ey, 10);
       }
     }
 

@@ -7,10 +7,11 @@
     var selectedBlock = 1;
     var selectedSprite = 1;
     var painting = false;
+    var full = false;
 
     root.innerHTML = '';
 
-    var head = SGM.el('div', 'panel-head');
+    var head = SGM.el('div', 'panel-head full-hide');
     head.appendChild(SGM.el('h2', null, 'LEVEL'));
     head.appendChild(SGM.el('p', null,
       'A room is 32 x 24 cells, one Spectrum screen. Paint blocks, place the bad guys, ' +
@@ -18,7 +19,7 @@
       'a door leads to the room it names.'));
     root.appendChild(head);
 
-    var subRow = SGM.el('div', 'sub-row');
+    var subRow = SGM.el('div', 'sub-row full-hide');
 
     var levelSelect = document.createElement('select');
     subRow.appendChild(levelSelect);
@@ -48,7 +49,7 @@
     var toolRow = SGM.el('div', 'tool-row');
     var tools = {};
 
-    [['paint', 'Paint blocks'], ['enemy', 'Bad guys'], ['start', 'Start point']].forEach(function (pair) {
+    [['paint', 'Paint blocks'], ['erase', 'Erase'], ['enemy', 'Bad guys'], ['start', 'Start point']].forEach(function (pair) {
       var button = SGM.el('button', 'tool' + (pair[0] === tool ? ' active' : ''), pair[1]);
       button.type = 'button';
       button.addEventListener('click', function () {
@@ -61,6 +62,11 @@
       tools[pair[0]] = button;
       toolRow.appendChild(button);
     });
+
+    var fullButton = SGM.el('button', 'tool', 'Full screen');
+    fullButton.type = 'button';
+    fullButton.addEventListener('click', function () { setFull(true); });
+    toolRow.appendChild(fullButton);
     root.appendChild(toolRow);
 
     var palette = SGM.el('div', 'swatch-grid');
@@ -81,16 +87,46 @@
 
     screen = makeScreen(1);
 
-    var footer = SGM.el('p', 'hint',
-      'Drag to paint. With the bad guy tool, tap a cell to add or remove one.');
+    /* Full screen: the panel covers the app and the room is scaled to fit. */
+    function fitFull() {
+      if (!full) return;
+      var cols = SGM.levelColumns(level());
+      var availW = wrapper.clientWidth - 8;
+      var availH = wrapper.clientHeight - 8;
+      if (availW <= 0 || availH <= 0) return;
+      var scale = Math.min(availW / (cols * 8), availH / SGM.SCREEN_H);
+      if (!(scale > 0)) return;
+      screen.canvas.style.width = Math.round(cols * 8 * scale) + 'px';
+      screen.canvas.style.height = Math.round(SGM.SCREEN_H * scale) + 'px';
+    }
+
+    function setFull(on) {
+      full = !!on;
+      root.classList.toggle('full', full);
+      if (full) {
+        fitFull();
+      } else {
+        screen.canvas.style.width = ((level().width || 1) * 100) + '%';
+        screen.canvas.style.height = '';
+      }
+    }
+
+    window.addEventListener('resize', fitFull);
+
+    var footer = SGM.el('p', 'hint full-hide',
+      'Drag to paint or erase. With the bad guy tool, tap a cell to add or remove one.');
     root.appendChild(footer);
 
-    var doorsBox = SGM.el('div', 'report');
+    var doorsBox = SGM.el('div', 'report full-hide');
     root.appendChild(doorsBox);
-    root.appendChild(SGM.el('p', 'hint',
+    root.appendChild(SGM.el('p', 'hint full-hide',
       'Every door painted in a room, and the room it leads to. Set the target room on the Door ' +
       'block in the Blocks tab; the hero arrives at the door in that room, or at its start point ' +
       'when that room has no door.'));
+
+    var exitFull = SGM.el('button', 'btn accent full-exit', 'Exit full screen');
+    root.appendChild(exitFull);
+    exitFull.addEventListener('click', function () { setFull(false); });
 
     function project() { return app.project; }
 
@@ -116,6 +152,10 @@
 
     function drawPalette() {
       palette.innerHTML = '';
+      if (tool === 'erase') {
+        palette.appendChild(SGM.el('span', 'hint', 'Drag over cells to clear blocks and bad guys.'));
+        return;
+      }
       if (tool === 'start') {
         palette.appendChild(SGM.el('span', 'hint', 'Tap where the hero starts.'));
         return;
@@ -167,6 +207,7 @@
       if (screen.cols !== cols) {
         if (screen.canvas.parentNode) screen.canvas.parentNode.removeChild(screen.canvas);
         screen = makeScreen(screens);
+        if (full) fitFull();
       }
 
       screen.clear(0);
@@ -190,9 +231,21 @@
 
       screen.present();
 
-      /* screen edges and the start marker, drawn over the pixels */
+      /* the cell grid, the screen edges and the start marker, drawn over the pixels */
       var ctx = screen.ctx;
       var start = lv.start || { x: 2, y: 20 };
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (var gx = 1; gx < cols; gx++) {
+        ctx.moveTo(gx * 8 + 0.5, 0);
+        ctx.lineTo(gx * 8 + 0.5, SGM.SCREEN_H);
+      }
+      for (var gy = 1; gy < SGM.LEVEL_ROWS; gy++) {
+        ctx.moveTo(0, gy * 8 + 0.5);
+        ctx.lineTo(cols * 8, gy * 8 + 0.5);
+      }
+      ctx.stroke();
       if (screens > 1) {
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
         ctx.lineWidth = 1;
@@ -314,6 +367,11 @@
       var cols = SGM.levelColumns(lv);
       if (tool === 'paint') {
         lv.cells[cell.y * cols + cell.x] = selectedBlock;
+      } else if (tool === 'erase') {
+        lv.cells[cell.y * cols + cell.x] = 0;
+        lv.enemies = lv.enemies.filter(function (e) {
+          return !(e.x === cell.x && e.y === cell.y);
+        });
       } else if (tool === 'enemy') {
         var found = -1;
         lv.enemies.forEach(function (e, i) {
@@ -337,7 +395,7 @@
     });
 
     wrapper.addEventListener('pointermove', function (event) {
-      if (!painting || tool !== 'paint') return;
+      if (!painting || (tool !== 'paint' && tool !== 'erase')) return;
       event.preventDefault();
       actAt(cellFromEvent(event));
     });

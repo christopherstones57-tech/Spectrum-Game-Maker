@@ -15,13 +15,17 @@
     { value: 'hazard', label: 'Hazard (kills on touch)' },
     { value: 'pickup', label: 'Pickup (collect)' },
     { value: 'exit', label: 'Exit (next room)' },
-    { value: 'door', label: 'Door (leads to a room)' }
+    { value: 'door', label: 'Door (leads to a room)' },
+    { value: 'key', label: 'Key (opens locks)' },
+    { value: 'locked', label: 'Locked (needs a key)' },
+    { value: 'crumble', label: 'Crumbling (breaks when stood on)' }
   ];
 
   SGM.BEHAVIOURS = [
     { value: 'patrol', label: 'Patrol left and right' },
     { value: 'chaser', label: 'Chase the hero' },
     { value: 'jumper', label: 'Jump up and down' },
+    { value: 'shooter', label: 'Shoot at the hero' },
     { value: 'static', label: 'Stay put' }
   ];
 
@@ -134,7 +138,19 @@
       block('Door', 'door', 3, 0, true, [
         '..####..', '.#....#.', '#......#', '#......#',
         '#......#', '#.....##', '#......#', '########'
-      ], 2)
+      ], 2),
+      block('Key', 'key', 6, 0, true, [
+        '..###...', '.#...#..', '.#...#..', '..###...',
+        '...#....', '...##...', '...#....', '...####.'
+      ]),
+      block('Locked', 'locked', 1, 0, true, [
+        '..####..', '.#....#.', '.#....#.', '.######.',
+        '########', '###..###', '###..###', '########'
+      ]),
+      block('Crumbling', 'crumble', 6, 0, false, [
+        '########', '#..#...#', '#..#..#.', '#...#..#',
+        '#...#..#', '#..#.#.#', '#..#...#', '########'
+      ])
     ];
   };
 
@@ -254,6 +270,8 @@
       target: 48,
       lives: 3,
       pickupScore: 1,
+      jump: 200,
+      walk: 70,
       titleOn: false,
       titleRoom: 0,
       blocks: SGM.defaultBlocks(),
@@ -273,9 +291,11 @@
     if (typeof p.activeLevel !== 'number' || p.activeLevel >= p.levels.length) p.activeLevel = 0;
     if (!p.name) p.name = 'Untitled Game';
 
-    /* game settings: starting lives, pickup score and the title screen */
+    /* game settings: starting lives, pickup score, jump, walk and the title screen */
     p.lives = clampInt(p.lives, 1, 9, 3);
     p.pickupScore = clampInt(p.pickupScore, 0, 100, 1);
+    p.jump = clampInt(p.jump, 60, 320, 200);
+    p.walk = clampInt(p.walk, 20, 200, 70);
     p.titleOn = !!p.titleOn;
     p.titleRoom = clampInt(p.titleRoom, 0, Math.max(0, p.levels.length - 1), 0);
 

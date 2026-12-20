@@ -61,8 +61,9 @@
     var settings = SGM.el('div', 'panel-head');
     settings.appendChild(SGM.el('h2', null, 'GAME SETTINGS'));
     settings.appendChild(SGM.el('p', null,
-      'How the game plays: the lives a game starts with, what a pickup is worth, and an optional ' +
-      'title screen made from one of your rooms with the game name drawn in block letters.'));
+      'How the game plays: the lives a game starts with, what a pickup is worth, how fast the ' +
+      'hero jumps and walks, and an optional title screen made from one of your rooms with the ' +
+      'game name drawn in block letters.'));
     root.appendChild(settings);
 
     var fields = SGM.el('div', 'field-grid');
@@ -85,6 +86,20 @@
     scoreInput.max = '100';
     scoreInput.step = '1';
     addField('Pickup score', scoreInput);
+
+    var jumpInput = document.createElement('input');
+    jumpInput.type = 'number';
+    jumpInput.min = '60';
+    jumpInput.max = '320';
+    jumpInput.step = '10';
+    addField('Jump', jumpInput);
+
+    var walkInput = document.createElement('input');
+    walkInput.type = 'number';
+    walkInput.min = '20';
+    walkInput.max = '200';
+    walkInput.step = '5';
+    addField('Walk', walkInput);
 
     var titleInput = document.createElement('input');
     titleInput.type = 'checkbox';
@@ -111,6 +126,8 @@
       var p = app.project;
       livesInput.value = String(SGM.gameLives(p));
       scoreInput.value = String(SGM.gamePickupScore(p));
+      jumpInput.value = String(SGM.gameJump(p));
+      walkInput.value = String(SGM.gameWalk(p));
       titleInput.checked = !!p.titleOn;
       titleRoomSelect.disabled = !p.titleOn;
       titleRoomSelect.innerHTML = '';
@@ -136,6 +153,18 @@
     scoreInput.addEventListener('change', function () {
       app.project.pickupScore = SGM.gamePickupScore({ pickupScore: scoreInput.value });
       scoreInput.value = String(app.project.pickupScore);
+      app.save();
+    });
+
+    jumpInput.addEventListener('change', function () {
+      app.project.jump = SGM.gameJump({ jump: jumpInput.value });
+      jumpInput.value = String(app.project.jump);
+      app.save();
+    });
+
+    walkInput.addEventListener('change', function () {
+      app.project.walk = SGM.gameWalk({ walk: walkInput.value });
+      walkInput.value = String(app.project.walk);
       app.save();
     });
 
