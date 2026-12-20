@@ -130,6 +130,16 @@
 
   SGM.demoProject = function () {
     var blocks = SGM.defaultBlocks();
+    /* the demo's own colours: the lock is the same gold as its key, the
+       bridge is bare stone and the ladders are wood, so nothing reads alike */
+    blocks[LOCKED].ink = 6;
+    blocks[LOCKED].bright = true;
+    blocks[CRUMBLE].ink = 7;
+    blocks[CRUMBLE].bright = false;
+    blocks[LADDER].ink = 6;
+    blocks[LADDER].bright = false;
+    blocks[EXIT].ink = 7;
+    blocks[EXIT].bright = true;
     blocks.push(SGM.mkBlock('Door home', 'door', 3, 0, true, blocks[DOOR].rows, 1));
 
     var sprites = SGM.defaultSprites();
