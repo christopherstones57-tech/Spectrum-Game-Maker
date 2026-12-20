@@ -124,6 +124,13 @@
       if (!REG16.hasOwnProperty(name)) throw new Error('Bad register pair for ' + m);
       return REG16[name];
     }
+    /* only push and pop take af; it uses the same code as sp */
+    function pair(index) {
+      var name = o[index] && o[index].name;
+      if (name === 'af') return 3;
+      if (!REG16.hasOwnProperty(name)) throw new Error('Bad register pair for ' + m);
+      return REG16[name];
+    }
     function cc(index) {
       var name = o[index] && o[index].name;
       if (!COND.hasOwnProperty(name)) throw new Error('Bad condition for ' + m);
@@ -152,8 +159,12 @@
         if (o.length === 2) return [0xb0 | reg(1)];
         if (o[0] && o[0].kind === 'reg') return [0xb0 | reg(0)];
         return [0xf6, num(0) & 0xff];
-      case 'and': return [0xe6, num(0) & 0xff];
-      case 'xor': return [0xee, num(0) & 0xff];
+      case 'and':
+        if (o[0] && o[0].kind === 'reg') return [0xa0 | reg(0)];
+        return [0xe6, num(0) & 0xff];
+      case 'xor':
+        if (o[0] && o[0].kind === 'reg') return [0xa8 | reg(0)];
+        return [0xee, num(0) & 0xff];
       case 'srl': return [0xcb, 0x38 | reg(0)];
       case 'sla': return [0xcb, 0x20 | reg(0)];
       case 'bit': return [0xcb, 0x40 | ((num(0) & 7) << 3) | reg(1)];
@@ -165,8 +176,8 @@
       case 'out':
         if (o[0] && o[0].name === '(c)') return [0xed, 0x41];
         return [0xd3, num(0) & 0xff];
-      case 'push': return [0xc5 | (rr(0) << 4)];
-      case 'pop': return [0xc1 | (rr(0) << 4)];
+      case 'push': return [0xc5 | (pair(0) << 4)];
+      case 'pop': return [0xc1 | (pair(0) << 4)];
       case 'inc':
         if (o[0] && REG16.hasOwnProperty(o[0].name)) return [0x03 | (rr(0) << 4)];
         return [0x04 | (reg(0) << 3)];
@@ -185,7 +196,12 @@
       case 'jr': {
         var target = o.length === 2 ? num(1) : num(0);
         var disp = target - (pc + 2);
-        if (!sizing && (disp < -128 || disp > 127)) throw new Error('JR out of range at ' + pc);
+        if (!sizing && (disp < -128 || disp > 127)) {
+          throw new Error('JR out of range at ' + pc + ' to ' +
+            (o.length === 2 ? (o[1].expr !== undefined ? o[1].expr : o[1].name)
+                            : (o[0].expr !== undefined ? o[0].expr : o[0].name)) +
+            ' (' + disp + ')');
+        }
         var code = o.length === 2 ? 0x20 | (cc(0) << 3) : 0x18;
         return [code, disp & 0xff];
       }

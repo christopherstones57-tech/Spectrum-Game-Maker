@@ -106,6 +106,7 @@
         addressRow('Sprites', layout.sprites, layout.spriteBytes);
         addressRow('Room table', layout.roomPointers, layout.roomPointerBytes);
         addressRow('Rooms', layout.rooms, layout.roomBytes);
+        if (layout.fontBytes) addressRow('Font', layout.font, layout.fontBytes);
         var endRow = SGM.el('div', 'report-row');
         endRow.appendChild(SGM.el('span', 'label', 'End of the game'));
         endRow.appendChild(SGM.el('span', 'value', SGM.hex16(layout.end) + '  (' + (layout.end - 0x8000) + ' of 32768 bytes used)'));
@@ -278,8 +279,8 @@
       'body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}',
       'canvas{image-rendering:pixelated;width:min(96vw,640px);height:auto;border:2px solid #333}',
       '.hud{font-size:13px;color:#ffff00;letter-spacing:2px;min-height:18px}',
-      '.pad{display:flex;gap:14px}',
-      '.pad button{width:72px;height:52px;background:#151515;color:#00d7d7;border:1px solid #333;',
+      '.pad{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}',
+      '.pad button{width:62px;height:52px;background:#151515;color:#00d7d7;border:1px solid #333;',
       'border-bottom:4px solid #333;border-radius:4px;font-family:inherit;font-size:20px;touch-action:none}',
       '.pad button:active{border-bottom-width:1px;transform:translateY(2px)}',
       '.pad button.shoot{font-size:13px;letter-spacing:1px;color:#ffff00}',

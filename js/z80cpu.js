@@ -438,7 +438,7 @@
       else if (kind === 4) { carryOut = (value & 0x80) !== 0; result = (value << 1) & 0xff; }
       else if (kind === 5) { carryOut = (value & 1) !== 0; result = (value >> 1) | (value & 0x80); }
       else if (kind === 6) { result = ((value << 1) | 1) & 0xff; carryOut = (value & 0x80) !== 0; }
-      else { result = (value >> 1) | (value & 0x80); carryOut = (value & 1) !== 0; }
+      else { result = value >> 1; carryOut = (value & 1) !== 0; }
       this.writeReg(reg, result);
       this.flag(C, carryOut);
       this.flag(N, false);

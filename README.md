@@ -68,13 +68,14 @@ frames and checks that it reaches the frame loop and draws the screen. If that t
 not written and the failure is reported instead.
 
 The exported game plays with O and P to walk, Q and A to climb, SPACE to jump and X to fire, and uses
-the same blocks, bad guys and rooms as the editor: hazards send the hero back to the room's start,
-doors lead to the room they name, keys open locked blocks, crumbling blocks break away, ladders are
-climbed, and shooting bad guys fire back. The standalone HTML export carries the engine, the font, the
-beeper sounds and the whole project, so it plays as it does in the Play tab. Differences from the
-in-app game: sprites are drawn on the 8x8 cell grid, a room wider than one screen flips to its next
-screen at the edge rather than scrolling smoothly, and the tape engine keeps no lives, score or title
-screen.
+the same blocks, bad guys, rooms and Game settings as the editor: hazards cost a life, doors lead to
+the room they name, keys open locked blocks, crumbling blocks break away, ladders are climbed,
+shooting bad guys fire back, bad guys cost a life on touch, lives and the score show in a HUD over
+the game, an optional title screen shows the chosen room with the game name in block letters, and
+the Jump and Walk settings set how high he jumps and how fast he walks. The standalone HTML export
+carries the engine, the font, the beeper sounds and the whole project, so it plays as it does in the
+Play tab. Differences from the in-app game: sprites are drawn on the 8x8 cell grid, and a room wider
+than one screen flips to its next screen at the edge rather than scrolling smoothly.
 
 ## Files
 
