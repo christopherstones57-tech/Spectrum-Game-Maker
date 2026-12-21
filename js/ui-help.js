@@ -206,7 +206,8 @@
       ] },
       { p: 'Before a tape or a snapshot is handed over, the app runs the assembled code in its own ' +
         'Z80 emulator for three frames and checks that it reaches the frame loop and draws the ' +
-        'screen, and reads the tape\'s BASIC loader back line by line. If the test fails, the file ' +
+        'screen, checks that each of the five sounds loads its own pattern, and reads the tape\'s ' +
+        'BASIC loader back line by line. If the test fails, the file ' +
         'is not written and the reason is reported instead. ' +
         'The exported game plays with **O** and **P** to walk, **Q** and **A** to climb, ' +
         '**SPACE** to jump and **X** to fire, with the same blocks, bad guys, rooms, beeper ' +

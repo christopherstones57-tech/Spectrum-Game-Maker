@@ -652,6 +652,42 @@
     return null;
   }
 
+  /* Run the five sound entry points in a fresh copy of the program and see
+     that each loads its note from a pattern of its own, 51 bytes after the
+     one before. Returns what is wrong, or null when every sound loads. */
+  function soundFault(binary, labels) {
+    var names = ['sfxBaddie', 'sfxPickup', 'sfxJump', 'sfxDeath', 'sfxExit'];
+    for (var i = 0; i < names.length; i++) {
+      if (labels[names[i]] === undefined) return 'the engine has no ' + names[i];
+    }
+    var state = ['sndOn', 'sndPtr', 'sndFrames', 'sndLeft'];
+    for (var v = 0; v < state.length; v++) {
+      if (labels[state[v]] === undefined) return 'the engine has no ' + state[v];
+    }
+
+    var previous = -1;
+    for (var s = 0; s < names.length; s++) {
+      var cpu = new Cpu();
+      for (var b = 0; b < binary.length; b++) cpu.mem[0x8000 + b] = binary[b];
+      cpu.pc = labels[names[s]];
+      cpu.sp = 0xff00;
+      cpu.push16(0x1234);
+      var steps = 0;
+      while (cpu.pc !== 0x1234 && steps++ < 2000) cpu.step();
+      if (cpu.pc !== 0x1234) return names[s] + ' did not return';
+      if (!cpu.mem[labels.sndOn]) return names[s] + ' started no sound';
+      if (!cpu.mem[labels.sndFrames]) return names[s] + ' loaded no note length';
+      var left = cpu.mem[labels.sndLeft] | (cpu.mem[labels.sndLeft + 1] << 8);
+      if (!left) return names[s] + ' loaded no half period';
+      var ptr = cpu.mem[labels.sndPtr] | (cpu.mem[labels.sndPtr + 1] << 8);
+      if (previous >= 0 && ptr !== previous + 51) {
+        return names[s] + ' does not load the pattern after the one before';
+      }
+      previous = ptr;
+    }
+    return null;
+  }
+
   /* Assemble the project's engine, run it, and report what happened. */
   SGM.tapSelfTest = function (project) {
     try {
@@ -660,7 +696,13 @@
         return { ok: false, error: fault, steps: 0, frames: 0, pixels: 0, size: 0 };
       }
 
-      var binary = SGM.tapBinary(project);
+      var program = SGM.tapProgram(project);
+      var binary = program.binary;
+      var sound = soundFault(binary, program.labels || {});
+      if (sound) {
+        return { ok: false, error: sound, steps: 0, frames: 0, pixels: 0, size: binary.length };
+      }
+
       var cpu = new Cpu();
       for (var i = 0; i < binary.length; i++) cpu.mem[0x8000 + i] = binary[i];
       cpu.pc = 0x8000;
