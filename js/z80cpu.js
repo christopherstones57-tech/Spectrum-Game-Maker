@@ -523,33 +523,106 @@
 
   SGM.Z80Cpu = Cpu;
 
-  /* The tape's BASIC loader has to read the way the ROM reads it: two lines, each
-     whose length counts the carriage return that ends it, then the 0x80 0x00 that
-     closes the program area. Returns what is wrong, or null when it is all right. */
+  /* Read a .tap file back the way an emulator does: a two-byte length, then a
+     block of a flag byte, its data and an XOR checksum that leaves the whole
+     block adding up to nothing. Returns the blocks, or null when one is cut
+     short or its checksum is wrong. */
+  function tapBlocks(tape) {
+    var blocks = [];
+    var at = 0;
+    while (at < tape.length) {
+      if (at + 2 > tape.length) return null;
+      var length = tape[at] | (tape[at + 1] << 8);
+      if (length < 2 || at + 2 + length > tape.length) return null;
+      var block = tape.subarray(at + 2, at + 2 + length);
+      var xor = 0;
+      for (var i = 0; i < block.length; i++) xor ^= block[i];
+      if (xor !== 0) return null;
+      blocks.push(block);
+      at += 2 + length;
+    }
+    return blocks;
+  }
+
+  /* A header block is a zero flag, then the type, the ten-character name, the
+     length and the two parameters, then the checksum: nineteen bytes in all. */
+  function headerOf(block) {
+    if (!block || block.length !== 19 || block[0] !== 0x00) return null;
+    var name = '';
+    for (var i = 2; i < 12; i++) name += String.fromCharCode(block[i]);
+    return {
+      type: block[1],
+      name: name,
+      length: block[12] | (block[13] << 8),
+      param1: block[14] | (block[15] << 8),
+      param2: block[16] | (block[17] << 8)
+    };
+  }
+
+  /* The data of a block that follows such a header, without its flag and checksum. */
+  function dataOf(block) {
+    if (!block || block.length < 3 || block[0] !== 0xff) return null;
+    return block.subarray(1, block.length - 1);
+  }
+
+  /* A tape only loads if it reads the way the ROM reads it: a program header and
+     its loader, a bytes header and the game, every block whole, and a BASIC
+     program whose lines each end where their length says. Returns what is wrong,
+     or null when it is all right. */
   function loaderFault(project) {
     var tape = SGM.buildTap(project);
-    var headerBlock = tape[0] | (tape[1] << 8);
-    var at = 2 + headerBlock;
-    var blockLength = tape[at] | (tape[at + 1] << 8);
-    var start = at + 2 + 1;                       /* past the block's flag byte */
-    var end = start + blockLength - 2;            /* and its checksum */
-    if (end > tape.length) return 'the tape is cut short';
+    var blocks = tapBlocks(tape);
+    if (!blocks) return 'a block is cut short or its checksum is wrong';
+    if (blocks.length !== 4) return 'the tape is ' + blocks.length + ' blocks, not four';
+
+    var program = headerOf(blocks[0]);
+    if (!program) return 'the first block is not a header';
+    if (program.type !== 0x00) return 'the loader is not saved as a BASIC program';
+    if (program.param1 !== 10) return 'the loader does not start at line 10';
+
+    var loader = dataOf(blocks[1]);
+    if (!loader || !loader.length) return 'the loader program is missing';
+    if (program.length !== loader.length) {
+      return 'the loader header says ' + program.length + ' bytes, the block holds ' + loader.length;
+    }
+
+    var code = headerOf(blocks[2]);
+    if (!code) return 'the third block is not a header';
+    if (code.type !== 0x03) return 'the game is not saved as bytes';
+    if (code.param2 !== 0x8000) return 'the game header would auto-run the wrong address';
+    var binary = dataOf(blocks[3]);
+    if (!binary || !binary.length) return 'the game code is missing';
+    if (code.length !== binary.length) {
+      return 'the game header says ' + code.length + ' bytes, the block holds ' + binary.length;
+    }
+    if (code.param1 < 0x8000 || code.param1 + binary.length > 0xff00) {
+      return 'the game would not sit clear of the ROM and the stack';
+    }
 
     var line = 0;
-    var p = start;
-    while (p < end && (tape[p] & 0x80) === 0) {
+    var p = 0;
+    while (p + 2 <= loader.length && (loader[p] & 0x80) === 0) {
       line++;
-      var length = tape[p + 2] | (tape[p + 3] << 8);
+      if (p + 4 > loader.length) return 'loader line ' + line + ' is cut short';
+      var length = loader[p + 2] | (loader[p + 3] << 8);
       if (length < 1) return 'loader line ' + line + ' has no length';
       var stop = p + 4 + length - 1;
-      if (stop >= end || tape[stop] !== 0x0d) {
+      if (stop >= loader.length || loader[stop] !== 0x0d) {
         return 'loader line ' + line + ' does not end where its length says';
       }
       p += 4 + length;
     }
-    if (p !== end - 2 || tape[p] !== 0x80 || tape[p + 1] !== 0x00) {
+    if (p !== loader.length - 2 || loader[p] !== 0x80 || loader[p + 1] !== 0x00) {
       return 'the loader has no end of program marker';
     }
+
+    /* the loader has to load the block and jump to where it sits */
+    var digits = String(code.param1);
+    var text = '';
+    for (var i = 0; i < loader.length; i++) {
+      if (loader[i] >= 32 && loader[i] < 127) text += String.fromCharCode(loader[i]);
+    }
+    if (text.indexOf(digits) < 0) return 'the loader does not start the game at ' + digits;
     return null;
   }
 

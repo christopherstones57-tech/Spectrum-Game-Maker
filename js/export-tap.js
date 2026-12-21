@@ -3453,15 +3453,21 @@
     return [bytes.length & 0xff, (bytes.length >> 8) & 0xff].concat(bytes);
   }
 
+  /* A header block: its flag is always 0x00, and the body starts with the type
+     of thing saved (0 program, 3 bytes), then the ten-character name, the
+     length and the two parameters the ROM reads. */
   function tapHeader(type, name, length, param1, param2) {
-    var body = [];
+    var body = [type & 0xff];
     var padded = (name || '').slice(0, 10);
     while (padded.length < 10) padded += ' ';
-    for (var i = 0; i < 10; i++) body.push(padded.charCodeAt(i) & 0xff);
+    for (var i = 0; i < 10; i++) {
+      var code = padded.charCodeAt(i) & 0xff;
+      body.push(code >= 32 && code < 127 ? code : 63);
+    }
     body.push(length & 0xff, (length >> 8) & 0xff);
     body.push(param1 & 0xff, (param1 >> 8) & 0xff);
     body.push(param2 & 0xff, (param2 >> 8) & 0xff);
-    return tapBlock(type, body);
+    return tapBlock(0x00, body);
   }
 
   function basicLoader(loadAddress) {
@@ -3524,7 +3530,8 @@
       0x00, 0x00,       /* HL */
       0x00, 0x00,       /* DE */
       0x00, 0x00,       /* BC */
-      0x00, 0x00,       /* IY */
+      0x3a, 0x5c,       /* IY: the system variables, as the ROM's interrupt
+                           routine expects it when it takes over each frame */
       0x00, 0x00,       /* IX */
       0x00,             /* IFF2 */
       0x00,             /* R */
