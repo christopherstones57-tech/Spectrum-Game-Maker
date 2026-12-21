@@ -601,28 +601,35 @@
 
     var line = 0;
     var p = 0;
+    var startBody = null;
     while (p + 2 <= loader.length && (loader[p] & 0x80) === 0) {
       line++;
       if (p + 4 > loader.length) return 'loader line ' + line + ' is cut short';
+      var number = (loader[p] << 8) | loader[p + 1];
       var length = loader[p + 2] | (loader[p + 3] << 8);
       if (length < 1) return 'loader line ' + line + ' has no length';
       var stop = p + 4 + length - 1;
       if (stop >= loader.length || loader[stop] !== 0x0d) {
         return 'loader line ' + line + ' does not end where its length says';
       }
+      if (number === program.param1) startBody = loader.subarray(p + 4, stop);
       p += 4 + length;
     }
     if (p !== loader.length - 2 || loader[p] !== 0x80 || loader[p + 1] !== 0x00) {
       return 'the loader has no end of program marker';
     }
 
-    /* the loader has to load the block and jump to where it sits */
-    var digits = String(code.param1);
+    /* The ROM runs the line the header names and no line after it, so that line
+       itself has to load the block and jump to where it sits. */
+    if (!startBody) return 'the loader has no line ' + program.param1 + ' to start at';
     var text = '';
-    for (var i = 0; i < loader.length; i++) {
-      if (loader[i] >= 32 && loader[i] < 127) text += String.fromCharCode(loader[i]);
+    for (var i = 0; i < startBody.length; i++) {
+      if (startBody[i] >= 32 && startBody[i] < 127) text += String.fromCharCode(startBody[i]);
     }
-    if (text.indexOf(digits) < 0) return 'the loader does not start the game at ' + digits;
+    var digits = String(code.param1);
+    if (text.indexOf(digits) < 0) {
+      return 'loader line ' + program.param1 + ' does not start the game at ' + digits;
+    }
     return null;
   }
 

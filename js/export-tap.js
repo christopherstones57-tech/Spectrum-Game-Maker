@@ -3470,6 +3470,10 @@
     return tapBlock(0x00, body);
   }
 
+  /* The BASIC autoloader: one line that loads the game and starts it. The ROM
+     runs the line its header names and nothing after it when the tape is
+     loaded with LOAD "", so a second line would be left unread; both statements
+     on line 10 are read however the ROM takes the tape. */
   function basicLoader(loadAddress) {
     var out = [];
 
@@ -3483,12 +3487,11 @@
       out.push(0x0d);
     }
 
-    line(10, [0xef, 0x20, 0x22, 0x22, 0x20, 0xaf]);          /* LOAD "" CODE */
-
+    /* LOAD "" CODE: RANDOMIZE USR 32768 */
+    var tokens = [0xef, 0x20, 0x22, 0x22, 0x20, 0xaf, 0x3a, 0xf9, 0x20, 0xc0, 0x20];
     var digits = String(loadAddress);
-    var line20 = [0xf9, 0x20, 0xc0, 0x20];                   /* RANDOMIZE USR */
-    for (var i = 0; i < digits.length; i++) line20.push(digits.charCodeAt(i));
-    line(20, line20);
+    for (var i = 0; i < digits.length; i++) tokens.push(digits.charCodeAt(i));
+    line(10, tokens);
 
     /* the end of the program area, as the ROM leaves it */
     out.push(0x80, 0x00);
