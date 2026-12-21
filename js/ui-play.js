@@ -62,8 +62,8 @@
     settings.appendChild(SGM.el('h2', null, 'GAME SETTINGS'));
     settings.appendChild(SGM.el('p', null,
       'How the game plays: the lives a game starts with, what a pickup is worth, how fast the ' +
-      'hero jumps and walks, and an optional title screen made from one of your rooms with the ' +
-      'game name drawn in block letters.'));
+      'hero jumps and walks, whether he can stomp bad guys, and an optional title screen made ' +
+      'from one of your rooms with the game name drawn in block letters.'));
     root.appendChild(settings);
 
     var fields = SGM.el('div', 'field-grid');
@@ -101,6 +101,10 @@
     walkInput.step = '5';
     addField('Walk', walkInput);
 
+    var stompInput = document.createElement('input');
+    stompInput.type = 'checkbox';
+    addField('Stomp bad guys', stompInput);
+
     var titleInput = document.createElement('input');
     titleInput.type = 'checkbox';
     addField('Title screen', titleInput);
@@ -112,7 +116,9 @@
 
     root.appendChild(SGM.el('p', 'hint',
       'A game with a title screen opens on it: jump starts the game, and it comes back when the ' +
-      'game is won or lost. Lives and score are shown over the game as you play.'));
+      'game is won or lost. Lives and score are shown over the game as you play. With Stomp bad ' +
+      'guys on, landing on one from above knocks him out and bounces the hero instead of costing ' +
+      'a life.'));
 
     var game = null;
     var lastScore = 0;
@@ -128,6 +134,7 @@
       scoreInput.value = String(SGM.gamePickupScore(p));
       jumpInput.value = String(SGM.gameJump(p));
       walkInput.value = String(SGM.gameWalk(p));
+      stompInput.checked = SGM.gameStomp(p);
       titleInput.checked = !!p.titleOn;
       titleRoomSelect.disabled = !p.titleOn;
       titleRoomSelect.innerHTML = '';
@@ -165,6 +172,11 @@
     walkInput.addEventListener('change', function () {
       app.project.walk = SGM.gameWalk({ walk: walkInput.value });
       walkInput.value = String(app.project.walk);
+      app.save();
+    });
+
+    stompInput.addEventListener('change', function () {
+      app.project.stompOn = stompInput.checked;
       app.save();
     });
 

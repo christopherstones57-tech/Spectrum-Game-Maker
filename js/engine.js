@@ -44,6 +44,10 @@
     return Math.max(20, Math.min(200, n));
   };
 
+  SGM.gameStomp = function (project) {
+    return !!(project && project.stompOn);
+  };
+
   function Game(screen, project, levelIndex, options) {
     var self = this;
     this.screen = screen;
@@ -67,6 +71,8 @@
     this.fireCooldown = 0;
     this.keyCount = 0;
     this.crumble = {};
+    this.stompFalling = false;
+    this.stompPrevFoot = 0;
 
     this._loop = function (ts) { self.loop(ts); };
     this._keyDown = function (e) { self.handleKey(e, true); };
@@ -426,6 +432,8 @@
       return;
     }
     var p = this.player;
+    this.stompFalling = false;
+    this.stompPrevFoot = p.y + p.h;
 
     var dir = 0;
     if (this.keys.left) dir -= 1;
@@ -470,8 +478,12 @@
         if (p.vy > TERMINAL) p.vy = TERMINAL;
       }
 
+      var beforeY = p.y;
+      var beforeFoot = p.y + p.h;
       var landing = this.moveY(p.vy * dt);
       p.onGround = landing === 'floor';
+      this.stompFalling = p.y > beforeY;
+      this.stompPrevFoot = beforeFoot;
     }
 
     if (!climbing) {
@@ -750,6 +762,14 @@
     for (var i = 0; i < this.enemies.length; i++) {
       var e = this.enemies[i];
       if (e.x < p.x + p.w && e.x + CELL > p.x && e.y < p.y + p.h && e.y + CELL > p.y) {
+        if (SGM.gameStomp(this.project) && this.stompFalling &&
+            this.stompPrevFoot <= e.y) {
+          this.enemies.splice(i, 1);
+          p.vy = -SGM.gameJump(this.project) / 2;
+          p.onGround = false;
+          this.onEvent('death', 'enemy');
+          return;
+        }
         this.die('enemy');
         return;
       }

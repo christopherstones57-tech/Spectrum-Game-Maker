@@ -278,6 +278,7 @@
       pickupScore: 1,
       jump: 200,
       walk: 70,
+      stompOn: false,
       titleOn: false,
       titleRoom: 0,
       blocks: SGM.defaultBlocks(),
@@ -301,6 +302,7 @@
       pickupScore: 1,
       jump: 200,
       walk: 70,
+      stompOn: false,
       titleOn: false,
       titleRoom: 0,
       blocks: [SGM.defaultBlocks()[0]],
@@ -320,11 +322,12 @@
     if (typeof p.activeLevel !== 'number' || p.activeLevel >= p.levels.length) p.activeLevel = 0;
     if (!p.name) p.name = 'Untitled Game';
 
-    /* game settings: starting lives, pickup score, jump, walk and the title screen */
+    /* game settings: starting lives, pickup score, jump, walk, stomping and the title screen */
     p.lives = clampInt(p.lives, 1, 9, 3);
     p.pickupScore = clampInt(p.pickupScore, 0, 100, 1);
     p.jump = clampInt(p.jump, 60, 320, 200);
     p.walk = clampInt(p.walk, 20, 200, 70);
+    p.stompOn = !!p.stompOn;
     p.titleOn = !!p.titleOn;
     p.titleRoom = clampInt(p.titleRoom, 0, Math.max(0, p.levels.length - 1), 0);
 

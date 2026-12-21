@@ -44,8 +44,7 @@ over a golden starburst.
   room the active one and open it in the Level tab.
 - **Play** — run the room you are editing and on through the rest: walk, jump, climb, shoot, collect, avoid
   spikes and enemies, reach the exit. Arrow keys / A-D, up and down on a ladder, space to jump, X or the
-  SHOOT button to fire a bullet that knocks out a bad guy, or the on-screen pad. The Game settings section sets the starting lives, what a pickup is worth, how high the hero jumps and how fast he walks, and an
-  optional title screen: a room of your choice with the game name drawn in Spectrum block letters,
+  SHOOT button to fire a bullet that knocks out a bad guy, or the on-screen pad. The Game settings section sets the starting lives, what a pickup is worth, how high the hero jumps, how fast he walks and whether he can stomp bad guys, and an optional title screen: a room of your choice with the game name drawn in Spectrum block letters,
   shown before play and again when the game ends. Lives and score sit over the game as you play.
 - **Tape** — the tape test screen: the assembled Z80 program runs in the app's own emulator inside a
   grey television-style frame, with Run, Stop and Restart buttons and a status line of frames run,
@@ -84,12 +83,15 @@ frames and checks that it reaches the frame loop and draws the screen, and reads
 loader back to check that a real ROM would find the end of every line and of the program itself. If
 that test fails the tape is not written and the failure is reported instead.
 
-The exported game plays with O and P to walk, Q and A to climb, SPACE to jump and X to fire, and uses
-the same blocks, bad guys, rooms and Game settings as the editor: hazards cost a life, doors lead to
+The exported game plays with O and P to walk, Q and A to climb, SPACE (or Q off a ladder) to jump
+and X to fire, and uses the same blocks, bad guys, rooms and Game settings as the editor: hazards
+cost a life, doors lead to
 the room they name, keys open locked blocks, crumbling blocks break away, conveyors carry the hero
-sideways, ladders are climbed, shooting bad guys fire back, bad guys cost a life on touch, lives and
-the score show in a HUD over the game, an optional title screen shows the chosen room with the game
-name in block letters, and the Jump and Walk settings set how high he jumps and how fast he walks.
+sideways, ladders are climbed, shooting bad guys fire back, touching a bad guy costs a life unless
+Stomp bad guys is on and the hero lands on him from above, which knocks the bad guy out and bounces
+the hero, lives and the score show in a HUD over the game, an optional title screen shows the chosen
+room with the game name in block letters, and the Jump and Walk settings set how high he jumps and
+how fast he walks.
 Its gravity is a fifth of a pixel a frame, so the arc is as high and lasts as long as it does in the
 Play tab. A room wider than one screen flips to the screen beside it at either edge of the hero's
 walk, and going through a door puts him at the start point of the room it names.

@@ -51,8 +51,8 @@
       { p: 'A game is built from **blocks** (the 8x8 tiles a room is painted with), **bad guys** ' +
         '(the hero and the enemies, drawn as sprites), **rooms** (each one screen of cells, up to ' +
         'three screens wide), **sounds** (beeper patterns) and **Game settings** (lives, score, jump, ' +
-        'walk and the title screen). Everything is kept in the device\'s own storage, so the game ' +
-        'survives closing the app.' }
+        'walk, stomping bad guys and the title screen). Everything is kept in the device\'s own ' +
+        'storage, so the game survives closing the app.' }
     ]);
 
     addSection('QUICK START', [
@@ -65,8 +65,8 @@
         'guys. Stop at the exit, or paint a Door to link to another room.',
         '**Sounds**: give the bad guy, pickup, jump, death and exit a short pattern of notes.',
         '**Play**: open **Game settings** to set starting lives, what a pickup is worth, how high ' +
-        'the hero jumps and how fast he walks, and an optional title screen. Then tap **RUN** and ' +
-        'play the room.',
+        'the hero jumps, how fast he walks, whether he can stomp bad guys, and an optional title ' +
+        'screen. Then tap **RUN** and play the room.',
         '**Save**: export a **.tap** tape, a **.sna** snapshot or a standalone HTML game, or ' +
         'download the project file. **Saves** keeps named work in progress on the device.',
         'Watch the memory meter along the bottom: it shows what the finished game would cost on ' +
@@ -162,7 +162,9 @@
       { p: '**Game settings** sets the starting lives, what a pickup is worth, how high the hero ' +
         'jumps (**Jump**) and how fast he walks (**Walk**), and an optional **Title screen**: a ' +
         'room of your choice with the game name drawn in Spectrum block letters, shown before ' +
-        'play and again when the game ends.' }
+        'play and again when the game ends. **Stomp bad guys** is off at first; with it on, landing ' +
+        'on a bad guy from above knocks him out and bounces the hero, while touching one from the ' +
+        'side or below still costs a life.' }
     ]);
 
     addSection('TAPE TAB', [
@@ -195,7 +197,8 @@
         'is not written and the reason is reported instead. ' +
         'The exported game plays with **O** and **P** to walk, **Q** and **A** to climb, ' +
         '**SPACE** to jump and **X** to fire, with the same blocks, bad guys, rooms and Game ' +
-        'settings as the editor. **Start over** returns the editor to a fresh project.' }
+        'settings as the editor, including Stomp bad guys. **Start over** returns the editor to a ' +
+        'fresh project.' }
     ]);
 
     addSection('SAVES TAB', [
@@ -235,7 +238,8 @@
       { list: [
         '**Play tab**: arrow keys or A/D walk, up or space jumps, up/down climb ladders, X or the ' +
         'SHOOT button fires, and the on-screen pad does the same.',
-        '**Tape tab and exported tape**: O and P walk, Q and A climb, SPACE jumps, X fires.',
+        '**Tape tab and exported tape**: O and P walk, Q and A climb, SPACE jumps (Q jumps too ' +
+        'off a ladder), X fires.',
         '**Tape tab buttons**: Run, Stop and Restart.',
         '**Top bar**: the game name and the 48K / 128K target machine.'
       ] }
