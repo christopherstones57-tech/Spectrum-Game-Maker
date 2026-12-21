@@ -18,7 +18,8 @@
     { value: 'door', label: 'Door (leads to a room)' },
     { value: 'key', label: 'Key (opens locks)' },
     { value: 'locked', label: 'Locked (needs a key)' },
-    { value: 'crumble', label: 'Crumbling (breaks when stood on)' }
+    { value: 'crumble', label: 'Crumbling (breaks when stood on)' },
+    { value: 'conveyor', label: 'Conveyor (carries the hero sideways)' }
   ];
 
   SGM.BEHAVIOURS = [
@@ -38,6 +39,7 @@
   function block(name, kind, ink, paper, bright, rows, target) {
     var b = { name: name, kind: kind, ink: ink, paper: paper, bright: bright, rows: SGM.copyRows(rows) };
     if (kind === 'door') b.target = SGM.clampRoomTarget(target);
+    if (kind === 'conveyor') b.direction = 'right';
     return b;
   }
 
@@ -150,6 +152,10 @@
       block('Crumbling', 'crumble', 6, 0, false, [
         '########', '#..#...#', '#..#..#.', '#...#..#',
         '#...#..#', '#..#.#.#', '#..#...#', '########'
+      ]),
+      block('Conveyor', 'conveyor', 5, 0, true, [
+        '........', '..#.....', '..##....', '..###...',
+        '..####..', '..###...', '..##....', '..#.....'
       ])
     ];
   };
@@ -363,6 +369,7 @@
     p.blocks.forEach(function (b, i) {
       if (i === 0) { b.kind = 'empty'; b.name = 'Empty'; }
       if (b.kind === 'door') b.target = SGM.clampRoomTarget(b.target);
+      if (b.kind === 'conveyor') b.direction = b.direction === 'left' ? 'left' : 'right';
       if (!b.rows || b.rows.length !== 8) b.rows = SGM.blankRows();
     });
 

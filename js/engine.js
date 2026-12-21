@@ -244,7 +244,8 @@
     if (cy < 0) return false;
     if (cy >= ROWS) return true;
     var b = this.project.blocks[this.cells[cy * this.cols + cx]];
-    return !!b && (b.kind === 'solid' || b.kind === 'locked' || b.kind === 'crumble');
+    return !!b && (b.kind === 'solid' || b.kind === 'locked' ||
+      b.kind === 'crumble' || b.kind === 'conveyor');
   };
 
   Game.prototype.kindAt = function (cx, cy) {
@@ -261,6 +262,27 @@
     var row = Math.floor((p.y + p.h - 1) / CELL);
     return this.kindAt(col, row) === 'ladder' || this.kindAt(col, row - 1) === 'ladder' ||
            this.kindAt(col, row + 1) === 'ladder';
+  };
+
+  /* Which way a conveyor under the hero's feet moves him: -1 left, 1 right,
+     and 0 when he is not standing on one. Belts pulling opposite ways cancel. */
+  Game.prototype.conveyorDirection = function () {
+    var p = this.player;
+    if (!p.onGround) return 0;
+    var row = Math.floor((p.y + p.h) / CELL);
+    if (row < 0 || row >= ROWS) return 0;
+    var x0 = Math.floor(p.x / CELL);
+    var x1 = Math.floor((p.x + p.w - 0.001) / CELL);
+    var sum = 0;
+    for (var cx = x0; cx <= x1; cx++) {
+      if (cx < 0 || cx >= this.cols) continue;
+      var b = this.project.blocks[this.cells[row * this.cols + cx]];
+      if (!b || b.kind !== 'conveyor') continue;
+      sum += b.direction === 'left' ? -1 : 1;
+    }
+    if (sum > 0) return 1;
+    if (sum < 0) return -1;
+    return 0;
   };
 
   /* True while the hero's body would still be on a ladder at that height, so
@@ -318,7 +340,8 @@
     var ahead = dir > 0 ? x1 + 1 : x0 - 1;
     if (ahead < 0 || ahead >= this.cols) return false;
     var block = this.project.blocks[this.cells[row * this.cols + ahead]];
-    if (!block || !(block.kind === 'solid' || block.kind === 'locked' || block.kind === 'crumble')) {
+    if (!block || !(block.kind === 'solid' || block.kind === 'locked' ||
+      block.kind === 'crumble' || block.kind === 'conveyor')) {
       return false;
     }
     var nx = ahead * CELL + 1;
@@ -449,6 +472,14 @@
 
       var landing = this.moveY(p.vy * dt);
       p.onGround = landing === 'floor';
+    }
+
+    if (!climbing) {
+      var belt = this.conveyorDirection();
+      if (belt) {
+        this.moveX(belt * SGM.gameWalk(this.project) / 2 * dt);
+        p.onGround = this.hits(p.x, p.y + 1);
+      }
     }
 
     this.updateCrumble(dt);

@@ -12,7 +12,7 @@
     head.appendChild(SGM.el('h2', null, 'BLOCKS'));
     head.appendChild(SGM.el('p', null,
       'Every block is an 8x8 cell with one ink and one paper colour, exactly one attribute per cell like the real ULA. ' +
-      'Solid blocks stop the hero, spikes kill, coins are collected, the exit opens the next room.'));
+      'Solid blocks stop the hero, spikes kill, coins are collected, conveyors carry him sideways and the exit opens the next room.'));
     root.appendChild(head);
 
     var split = SGM.el('div', 'editor-split');
@@ -124,6 +124,15 @@
     targetInput.step = '1';
     addField('Door to room', targetInput);
 
+    var directionSelect = document.createElement('select');
+    [['right', 'Right'], ['left', 'Left']].forEach(function (pair) {
+      var opt = document.createElement('option');
+      opt.value = pair[0];
+      opt.textContent = pair[1];
+      directionSelect.appendChild(opt);
+    });
+    addField('Conveyor direction', directionSelect);
+
     editCol.appendChild(fields);
 
     var tools = SGM.el('div', 'btn-row full-hide');
@@ -208,6 +217,8 @@
       kindSelect.value = b.kind;
       targetInput.value = String(b.target || 1);
       targetInput.disabled = b.kind !== 'door';
+      directionSelect.value = b.direction === 'left' ? 'left' : 'right';
+      directionSelect.disabled = b.kind !== 'conveyor';
       delButton.disabled = selected === 0 || project().blocks.length <= 2;
       paintCanvas();
     }
@@ -234,6 +245,9 @@
         b.paper = parseInt(paperSelect.value, 10);
         b.kind = kindSelect.value;
         if (b.kind === 'door') b.target = SGM.clampRoomTarget(b.target);
+        if (b.kind === 'conveyor' && b.direction !== 'left' && b.direction !== 'right') {
+          b.direction = 'right';
+        }
         commit();
         syncForm();
       });
@@ -244,6 +258,14 @@
       if (!b || b.kind !== 'door') return;
       b.target = SGM.clampRoomTarget(targetInput.value);
       targetInput.value = String(b.target);
+      commit();
+    });
+
+    directionSelect.addEventListener('change', function () {
+      var b = current();
+      if (!b || b.kind !== 'conveyor') return;
+      b.direction = directionSelect.value === 'left' ? 'left' : 'right';
+      directionSelect.value = b.direction;
       commit();
     });
 

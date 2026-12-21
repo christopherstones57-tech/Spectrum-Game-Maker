@@ -91,7 +91,10 @@
         '**Locked**: stands solid until the hero touches it holding a key, which opens it, spends ' +
         'the key and lets him through.',
         '**Crumbling**: stands solid until the hero steps on it, then breaks away after a moment ' +
-        'and is gone for the rest of the room. It comes back when the room is entered again.'
+        'and is gone for the rest of the room. It comes back when the room is entered again.',
+        '**Conveyor**: carries the hero along it at half the Walk speed while he stands on it, ' +
+        'though he can still walk against it, jump off or climb. Set its direction to Left or ' +
+        'Right; it is solid to everything, and only the hero is carried.'
       ] },
       { p: 'Tap or drag on the pixel grid to toggle pixels; the pixel grid is ruled so every pixel ' +
         'shows. **Flip** turns the tile over left to right and **Mirror** top to bottom. **Zoom** ' +

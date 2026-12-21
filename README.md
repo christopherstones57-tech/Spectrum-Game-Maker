@@ -11,14 +11,16 @@ over a golden starburst.
 ## The tabs
 
 - **Blocks** — design the 8x8 tiles a level is built from. Each has an ink and paper colour, a
-  bright flag and a type: empty, solid, ladder, hazard, pickup, exit, door, key, locked or
-  crumbling. Block 0 is always the empty cell. A ladder is walked through until the hero climbs it.
-  A door carries the number of the room it leads to. A key is collected like a pickup, and a locked
-  block stands solid until the hero touches it holding a key, which opens it and is spent. A
-  crumbling block stands until the hero steps on it, then breaks away after a moment for the rest of
-  the room. The pixel grid is ruled so every pixel shows, Flip and Mirror turn the tile over left or
-  right or top to bottom, Zoom grows and shrinks the grid, and Full screen blows it up to the whole
-  display.
+  bright flag and a type: empty, solid, ladder, hazard, pickup, exit, door, key, locked,
+  crumbling or conveyor. Block 0 is always the empty cell. A ladder is walked through until the
+  hero climbs it. A door carries the number of the room it leads to. A key is collected like a
+  pickup, and a locked block stands solid until the hero touches it holding a key, which opens it
+  and is spent. A crumbling block stands until the hero steps on it, then breaks away after a
+  moment for the rest of the room. A conveyor has a Left or Right direction and carries the hero
+  along at half his walking speed while he stands on it, though he can still walk against it,
+  jump off or climb. The pixel grid is ruled so every pixel shows, Flip and Mirror turn the tile
+  over left or right or top to bottom, Zoom grows and shrinks the grid, and Full screen blows it
+  up to the whole display.
 - **Bad Guys** — draw the hero and the enemies, 8x8 with a transparent background, up to four
   frames each. Flip and Mirror turn the frame you are drawing over either way, and Zoom grows and
   shrinks the grid. Both pixel editors sit in a viewing box with large scroll bars on the bottom
@@ -83,13 +85,14 @@ not written and the failure is reported instead.
 
 The exported game plays with O and P to walk, Q and A to climb, SPACE to jump and X to fire, and uses
 the same blocks, bad guys, rooms and Game settings as the editor: hazards cost a life, doors lead to
-the room they name, keys open locked blocks, crumbling blocks break away, ladders are climbed,
-shooting bad guys fire back, bad guys cost a life on touch, lives and the score show in a HUD over
-the game, an optional title screen shows the chosen room with the game name in block letters, and
-the Jump and Walk settings set how high he jumps and how fast he walks. The standalone HTML export
-carries the engine, the font, the beeper sounds and the whole project, so it plays as it does in the
-Play tab. Differences from the in-app game: sprites are drawn on the 8x8 cell grid, and a room wider
-than one screen flips to its next screen at the edge rather than scrolling smoothly.
+the room they name, keys open locked blocks, crumbling blocks break away, conveyors carry the hero
+sideways, ladders are climbed, shooting bad guys fire back, bad guys cost a life on touch, lives and
+the score show in a HUD over the game, an optional title screen shows the chosen room with the game
+name in block letters, and the Jump and Walk settings set how high he jumps and how fast he walks.
+The standalone HTML export carries the engine, the font, the beeper sounds and the whole project, so
+it plays as it does in the Play tab. Differences from the in-app game: sprites are drawn on the 8x8
+cell grid, and a room wider than one screen flips to its next screen at the edge rather than
+scrolling smoothly.
 
 ## Files
 

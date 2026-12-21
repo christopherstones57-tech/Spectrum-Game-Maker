@@ -163,7 +163,7 @@
         fetch('js/spectrum.js?v=1').then(function (r) { return r.text(); }),
         fetch('js/font.js?v=1').then(function (r) { return r.text(); }),
         fetch('js/sound.js?v=1').then(function (r) { return r.text(); }),
-        fetch('js/engine.js?v=1').then(function (r) { return r.text(); })
+        fetch('js/engine.js?v=2').then(function (r) { return r.text(); })
       ]).then(function (sources) {
         var html = SGM.buildStandalone(app.project, sources[0], sources[1], sources[2], sources[3]);
         download(safeName(app.project.name) + '.html', html, 'text/html');
