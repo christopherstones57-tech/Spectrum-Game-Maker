@@ -199,15 +199,18 @@
         'are drawn on the 8x8 cell grid.',
         '**Export .tap tape**: real Z80 code at #8000 written into a cassette image with a BASIC ' +
         'loader, for an emulator or a real machine. A wide room flips to the screen beside the ' +
-        'hero at either edge, and a door leaves him at the start point of the room it names.',
-        '**Export .sna**: the same code in a 48K snapshot that starts by itself.'
+        'hero at either edge, a door leaves him at the start point of the room it names, and the ' +
+        'beeper sounds from the Sounds tab play through the Spectrum speaker.',
+        '**Export .sna**: the same code in a 48K snapshot that starts by itself, beeper sounds ' +
+        'included.'
       ] },
       { p: 'Before a tape or a snapshot is handed over, the app runs the assembled code in its own ' +
         'Z80 emulator for three frames and checks that it reaches the frame loop and draws the ' +
         'screen, and reads the tape\'s BASIC loader back line by line. If the test fails, the file ' +
         'is not written and the reason is reported instead. ' +
         'The exported game plays with **O** and **P** to walk, **Q** and **A** to climb, ' +
-        '**SPACE** to jump and **X** to fire, with the same blocks, bad guys, rooms and Game ' +
+        '**SPACE** to jump and **X** to fire, with the same blocks, bad guys, rooms, beeper ' +
+        'sounds and Game ' +
         'settings as the editor, including Stomp bad guys and the held-key count in the HUD. ' +
         '**Start over** returns the editor to a fresh project.' }
     ]);

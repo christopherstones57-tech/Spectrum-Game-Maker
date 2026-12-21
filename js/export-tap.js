@@ -26,12 +26,14 @@
     '  jr z, startGame',
     '  call showTitle',
     '  ei',
+    '  call findFrameClock',
     '  jr main',
     'startGame:',
     '  call beginGame',
     '  ei',
+    '  call findFrameClock',
     'main:',
-    '  halt',
+    '  call syncFrame',
     '  ld hl, frameNo',
     '  inc (hl)',
     '  call readKeys',
@@ -49,17 +51,19 @@
     '  call moveShots',
     '  ld a, (mode)',
     '  cp 1',
-    '  jr nz, main',
+    '  jr nz, frameEnd',
     '  call checkEnemies',
     '  ld a, (mode)',
     '  cp 1',
-    '  jr nz, main',
+    '  jr nz, frameEnd',
     '  call drawAll',
     '  call drawShots',
     '  call drawHud',
-    '  jr main',
+    '  jr frameEnd',
     'idleFrame:',
     '  call waitFrame',
+    'frameEnd:',
+    '  call soundTick',
     '  jr main',
     '',
     'clearScreen:',
@@ -1171,6 +1175,7 @@
     '  xor a',
     '  ld (onGround), a',
     '  ld (gravAcc), a',
+    '  call sfxJump',
     'mpG:',
     '; gravity in fifths of a pixel a frame, so the hero rises and falls over',
     '; the same height and time as he does in the Play tab',
@@ -1337,6 +1342,7 @@
     '  ld d, 0',
     '  add hl, de',
     '  ld (score), hl',
+    '  call sfxPickup',
     '  ret',
     'ckKey:',
     '  call cellPtr',
@@ -1351,10 +1357,12 @@
     '  inc a',
     '  cp ROOMCOUNT',
     '  jr c, ckExitGo',
+    '  call sfxExit',
     '  call gameWon',
     '  ret',
     'ckExitGo:',
     '  ld (proom), a',
+    '  call sfxExit',
     '  call enterRoom',
     '  ret',
     'ckDoor:',
@@ -1375,11 +1383,18 @@
     '  ret z',
     '  dec a',
     '  ld (proom), a',
+    '  call sfxExit',
     '  call enterRoom',
     '  ret',
     '',
-    '; dying costs a life, and the last one ends the game',
+    '; dying costs a life, and the last one ends the game; a bad guy touch or',
+    '; bullet goes down to the bad guy sound, a hazard to the death sound',
     'dieHero:',
+    '  call sfxDeath',
+    '  jr dieHeroGo',
+    'dieHeroEnemy:',
+    '  call sfxBaddie',
+    'dieHeroGo:',
     '  ld a, (lives)',
     '  or a',
     '  ret z',
@@ -2531,7 +2546,7 @@
     '  jr nz, ehNo',
     '  pop hl',
     '  ld (hl), 0',
-    '  call dieHero',
+    '  call dieHeroEnemy',
     '  ret',
     'ehNo:',
     '  pop hl',
@@ -2777,6 +2792,7 @@
     '  jr ceDie',
     'ceStomp:',
     '  call knockEnemy',
+    '  call sfxBaddie',
     '  ld a, (jumpVal)',
     '  inc a',
     '  srl a',
@@ -2787,7 +2803,7 @@
     '  ld (gravAcc), a',
     '  ret',
     'ceDie:',
-    '  call dieHero',
+    '  call dieHeroEnemy',
     '  ret',
     'ceNext:',
     '  ld hl, (enemyCursor)',
@@ -3071,6 +3087,179 @@
     '  pop hl',
     '  ret',
     '',
+    '; the speaker: bit 4 of port 0xFE is flipped at every half period of a note',
+    '',
+    '; start the sound A: 0 bad guy, 1 pickup, 2 jump, 3 death, 4 exit',
+    'playSfx:',
+    '  ld l, a',
+    '  ld h, 0',
+    '  add hl, hl',
+    '  ld d, h',
+    '  ld e, l',
+    '  add hl, de',
+    '  ld d, h',
+    '  ld e, l',
+    '  add hl, hl',
+    '  add hl, hl',
+    '  add hl, hl',
+    '  add hl, hl',
+    '  add hl, de',
+    '  ld de, SNDTAB',
+    '  add hl, de',
+    '  ld (sndPtr), hl',
+    '  ld a, 1',
+    '  ld (sndOn), a',
+    '  call sndLoadNote',
+    '  ret',
+    '',
+    'sfxBaddie:',
+    '  ld a, 0',
+    '  jr playSfx',
+    'sfxPickup:',
+    '  ld a, 1',
+    '  jr playSfx',
+    'sfxJump:',
+    '  ld a, 2',
+    '  jr playSfx',
+    'sfxDeath:',
+    '  ld a, 3',
+    '  jr playSfx',
+    'sfxExit:',
+    '  ld a, 4',
+    '  jr playSfx',
+    '',
+    '; the note HL points at: its half period in steps and its frames; the next',
+    '; three bytes are the note after it, and a nought length ends the sound',
+    'sndLoadNote:',
+    '  ld a, (hl)',
+    '  ld (sndLeft), a',
+    '  inc hl',
+    '  ld a, (hl)',
+    '  ld (sndLeft+1), a',
+    '  inc hl',
+    '  ld a, (hl)',
+    '  or a',
+    '  jr z, slnEnd',
+    '  ld (sndFrames), a',
+    '  ret',
+    'slnEnd:',
+    '  xor a',
+    '  ld (sndOn), a',
+    '  ret',
+    '',
+    '; a ROM ticks its own frame counter at 0x5C78 on every interrupt, which is',
+    '; what the frame loop waits on then; a machine with no counter uses HALT',
+    'findFrameClock:',
+    '  ld a, (0x5c78)',
+    '  ld (frameLo), a',
+    '  halt',
+    '  ld a, (0x5c78)',
+    '  ld hl, frameLo',
+    '  cp (hl)',
+    '  jr z, ffcNone',
+    '  ld a, 1',
+    '  ld (romTicks), a',
+    '  ret',
+    'ffcNone:',
+    '  xor a',
+    '  ld (romTicks), a',
+    '  ret',
+    '',
+    '; begin the next frame',
+    'syncFrame:',
+    '  ld a, (romTicks)',
+    '  or a',
+    '  jr nz, sfWaitTick',
+    '  halt',
+    '  ret',
+    'sfWaitTick:',
+    '  ld a, (0x5c78)',
+    '  ld hl, frameLo',
+    '  cp (hl)',
+    '  jr z, sfWaitTick',
+    '  ld (hl), a',
+    '  ret',
+    '',
+    '; a sound still playing owns the rest of the frame: its notes take their',
+    '; frames in turn, in half periods counted in steps of about 48 T-states',
+    'soundTick:',
+    '  ld a, (sndOn)',
+    '  or a',
+    '  ret z',
+    '  ld a, (sndFrames)',
+    '  or a',
+    '  jr z, stNextNote',
+    '  dec a',
+    '  ld (sndFrames), a',
+    '  jr stRun',
+    'stNextNote:',
+    '  ld hl, (sndPtr)',
+    '  ld de, 3',
+    '  add hl, de',
+    '  ld (sndPtr), hl',
+    '  call sndLoadNote',
+    '  ret z',
+    '  ld a, (sndFrames)',
+    '  dec a',
+    '  ld (sndFrames), a',
+    'stRun:',
+    '  ld a, (sndLeft)',
+    '  ld e, a',
+    '  ld a, (sndLeft+1)',
+    '  ld d, a',
+    '  ld a, (romTicks)',
+    '  or a',
+    '  jr z, stPlain',
+    'stRoam:',
+    '  ld b, 8',
+    'stRoamStep:',
+    '  dec de',
+    '  ld a, d',
+    '  or e',
+    '  jr nz, stRoamNext',
+    '  call sndToggle',
+    'stRoamNext:',
+    '  dec b',
+    '  jr nz, stRoamStep',
+    '  ld a, (0x5c78)',
+    '  ld hl, frameLo',
+    '  cp (hl)',
+    '  jr nz, stStore',
+    '  jr stRoam',
+    'stPlain:',
+    '  ld bc, 600',
+    'stPlainStep:',
+    '  dec de',
+    '  ld a, d',
+    '  or e',
+    '  jr nz, stPlainNext',
+    '  call sndToggle',
+    'stPlainNext:',
+    '  dec bc',
+    '  ld a, b',
+    '  or c',
+    '  jr nz, stPlainStep',
+    'stStore:',
+    '  ld a, e',
+    '  ld (sndLeft), a',
+    '  ld a, d',
+    '  ld (sndLeft+1), a',
+    '  ret',
+    '',
+    '; reload DE with the half period of the note and flip the speaker bit',
+    'sndToggle:',
+    '  ld hl, (sndPtr)',
+    '  ld a, (hl)',
+    '  ld e, a',
+    '  inc hl',
+    '  ld a, (hl)',
+    '  ld d, a',
+    '  ld a, (sndTone)',
+    '  xor 0x10',
+    '  ld (sndTone), a',
+    '  out (0xfe), a',
+    '  ret',
+    '',
     'px: defw 0',
     'py: defw 0',
     'vy: defb 0',
@@ -3141,7 +3330,14 @@
     'appTick: defb 0',
     'appDirty: defb 0',
     'appearOnScreen: defb 0',
-    'crumbleTimers: defs 768'
+    'crumbleTimers: defs 768',
+    'sndOn: defb 0',
+    'sndPtr: defw 0',
+    'sndFrames: defb 0',
+    'sndLeft: defw 0',
+    'sndTone: defb 7',
+    'romTicks: defb 0',
+    'frameLo: defb 0'
   ].join('\n');
 
   var HEX = function (value) {
@@ -3158,6 +3354,7 @@
       .replace(/BULLET1/g, HEX(addresses.bullet1))
       .replace(/BULLET2/g, HEX(addresses.bullet2))
       .replace(/FONT/g, HEX(addresses.font))
+      .replace(/SNDTAB/g, HEX(addresses.sndt))
       .replace(/%STARTLIVES%/g, String(settings.lives))
       .replace(/%PICKUPVAL%/g, String(settings.pickup))
       .replace(/%JUMPVAL%/g, String(settings.jumpV))
@@ -3182,6 +3379,43 @@
         bytes.push(value & 0xff);
       }
     }
+    return bytes;
+  }
+
+  /* The five beeper patterns in the order the Z80 engine asks for them: bad
+     guy, pickup, jump, death and exit. Each is seventeen notes of three bytes:
+     its half period in steps and its length in frames, with a nought length
+     ending the pattern (the seventeenth note is always that nought, so a sound
+     of all sixteen can end too). A step of the engine's speaker loop is 42
+     T-states, a toggle costs 110 more, and the check of the frame counter
+     every eight steps adds 7 and 49 over the eight, so a half period is about
+     delay * 48.375 + 110 T-states. */
+  function packSounds(project) {
+    var order = ['baddie', 'pickup', 'jump', 'death', 'exit'];
+    var sounds = project.sounds || [];
+    var bytes = [];
+    order.forEach(function (key) {
+      var sound = null;
+      sounds.forEach(function (s) {
+        if (!sound && s && s.key === key) sound = s;
+      });
+      var notes = (sound && sound.notes) || [];
+      for (var i = 0; i < 17; i++) {
+        var note = notes[i];
+        if (!note) {
+          bytes.push(0, 0, 0);
+          continue;
+        }
+        var hz = SGM.noteFrequency(SGM.clampPitch(note.pitch));
+        var half = 3500000 / (2 * hz);
+        var delay = Math.max(1, Math.round((half - 110) / 48.375));
+        if (delay > 0xffff) delay = 0xffff;
+        var frames = Math.round(Number(note.duration));
+        if (isNaN(frames)) frames = 1;
+        frames = Math.max(1, Math.min(SGM.MAX_FRAMES, frames));
+        bytes.push(delay & 0xff, (delay >> 8) & 0xff, frames);
+      }
+    });
     return bytes;
   }
 
@@ -3365,7 +3599,7 @@
     var settings = packSettings(project);
     var guess = {
       blocks: 0x9000, sprites: 0x9100, cellAddr: 0x9200, roomPtrs: 0x9800,
-      bullet1: 0x9100, bullet2: 0x9110, font: 0x9a00
+      bullet1: 0x9100, bullet2: 0x9110, font: 0x9a00, sndt: 0x9c00
     };
     var first = assembleEngine(guess, rooms, settings);
 
@@ -3385,11 +3619,13 @@
     var roomBytes = packed.rooms.reduce(function (total, room) { return total + room.length; }, 0);
     var fontBase = roomBase + roomBytes;
     var font = packFont();
+    var soundBase = fontBase + font.length;
+    var sound = packSounds(project);
 
     var code = assembleEngine({
       cellAddr: cellAddr, blocks: blocks, sprites: sprites, roomPtrs: roomPtrs,
       bullet1: sprites + graphics.bullet1, bullet2: sprites + graphics.bullet2,
-      font: fontBase
+      font: fontBase, sndt: soundBase
     }, rooms, settings);
 
     var binary = code.bytes.slice();
@@ -3401,6 +3637,7 @@
       Array.prototype.push.apply(binary, room);
     });
     Array.prototype.push.apply(binary, font);
+    Array.prototype.push.apply(binary, sound);
 
     if (binary.length > 0x10000 - ORG) throw new Error('the game does not fit in 48K');
 
@@ -3423,6 +3660,8 @@
         roomBytes: roomBytes,
         font: fontBase,
         fontBytes: font.length,
+        sounds: soundBase,
+        soundBytes: sound.length,
         end: ORG + binary.length,
         screen: 0x4000,
         attributes: 0x5800

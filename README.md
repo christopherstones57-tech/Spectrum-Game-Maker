@@ -40,8 +40,11 @@ over a golden starburst.
   of the room.
 - **Sounds** — a short beep pattern for the bad guy, pickup, jump, death and exit: a list of note
   pitches and durations drawn as a bar chart, played with a square-wave oscillator. Playing the room
-  in the Play tab plays them as their events happen. Every button press in the app gives a small,
-  quiet beep of its own.
+  in the Play tab plays them as their events happen, and the `.tap` and `.sna` exports play the same
+  patterns through the Spectrum's own speaker (bad guy when one touches the hero, stomps on him or
+  his bullet hits, pickup when a coin is taken, jump when he jumps, death when a hazard kills him,
+  and exit when he leaves through an exit block or a door). Every button press in the app gives a
+  small, quiet beep of its own.
 - **Level** — a room is one Spectrum screen of 32x24 cells. Paint blocks, erase cells, place bad guys, set the
   start point. The cell grid is ruled over the room, and Full screen fits the room to the whole
   display with the tools and block palette in a scrolling strip. Zoom + and Zoom − grow and shrink
@@ -109,9 +112,16 @@ Jump and Walk settings set how high he jumps and how fast he walks.
 Its gravity is a fifth of a pixel a frame, so the arc is as high and lasts as long as it does in the
 Play tab. A room wider than one screen flips to the screen beside it at either edge of the hero's
 walk, and going through a door puts him at the start point of the room it names.
-The standalone HTML export carries the engine, the font, the beeper sounds and the whole project, so
-it plays as it does in the Play tab. Its one difference from the in-app game: sprites are drawn on
-the 8x8 cell grid.
+The exported game carries the five beeper sound patterns after the font, 51 bytes each: sixteen
+notes of three bytes, a half period in T-state steps and a length in frames, and a nought end note,
+so a sound with fewer notes than sixteen and one with all sixteen both end cleanly. They play
+through the Spectrum's speaker on port `#FE` at the events the Play tab uses. Where the machine's
+ROM ticks its frame counter at `#5C78` on every interrupt, the frame loop takes its 50 frames a
+second from that counter and spends what is left of each frame on the speaker, so a sound plays
+for the frames it was written for; where no counter ticks (the app's own tape test), the loop
+falls back to `HALT` frames and a fixed slice of steps. The standalone HTML export carries the
+engine, the font, the beeper sounds and the whole project, so it plays as it does in the Play tab.
+Its one difference from the in-app game: sprites are drawn on the 8x8 cell grid.
 
 ## Files
 

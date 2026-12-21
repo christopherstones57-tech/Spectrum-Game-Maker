@@ -107,6 +107,7 @@
         addressRow('Room table', layout.roomPointers, layout.roomPointerBytes);
         addressRow('Rooms', layout.rooms, layout.roomBytes);
         if (layout.fontBytes) addressRow('Font', layout.font, layout.fontBytes);
+        if (layout.soundBytes) addressRow('Sounds', layout.sounds, layout.soundBytes);
         var endRow = SGM.el('div', 'report-row');
         endRow.appendChild(SGM.el('span', 'label', 'End of the game'));
         endRow.appendChild(SGM.el('span', 'value', SGM.hex16(layout.end) + '  (' + (layout.end - 0x8000) + ' of 32768 bytes used)'));
