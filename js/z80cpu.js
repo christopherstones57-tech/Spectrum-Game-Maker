@@ -523,9 +523,44 @@
 
   SGM.Z80Cpu = Cpu;
 
+  /* The tape's BASIC loader has to read the way the ROM reads it: two lines, each
+     whose length counts the carriage return that ends it, then the 0x80 0x00 that
+     closes the program area. Returns what is wrong, or null when it is all right. */
+  function loaderFault(project) {
+    var tape = SGM.buildTap(project);
+    var headerBlock = tape[0] | (tape[1] << 8);
+    var at = 2 + headerBlock;
+    var blockLength = tape[at] | (tape[at + 1] << 8);
+    var start = at + 2 + 1;                       /* past the block's flag byte */
+    var end = start + blockLength - 2;            /* and its checksum */
+    if (end > tape.length) return 'the tape is cut short';
+
+    var line = 0;
+    var p = start;
+    while (p < end && (tape[p] & 0x80) === 0) {
+      line++;
+      var length = tape[p + 2] | (tape[p + 3] << 8);
+      if (length < 1) return 'loader line ' + line + ' has no length';
+      var stop = p + 4 + length - 1;
+      if (stop >= end || tape[stop] !== 0x0d) {
+        return 'loader line ' + line + ' does not end where its length says';
+      }
+      p += 4 + length;
+    }
+    if (p !== end - 2 || tape[p] !== 0x80 || tape[p + 1] !== 0x00) {
+      return 'the loader has no end of program marker';
+    }
+    return null;
+  }
+
   /* Assemble the project's engine, run it, and report what happened. */
   SGM.tapSelfTest = function (project) {
     try {
+      var fault = loaderFault(project);
+      if (fault) {
+        return { ok: false, error: fault, steps: 0, frames: 0, pixels: 0, size: 0 };
+      }
+
       var binary = SGM.tapBinary(project);
       var cpu = new Cpu();
       for (var i = 0; i < binary.length; i++) cpu.mem[0x8000 + i] = binary[i];

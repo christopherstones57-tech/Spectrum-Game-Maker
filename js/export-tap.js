@@ -292,6 +292,13 @@
     '  call setCells',
     '  call drawScreen',
     '  call resetPlayer',
+    '; no bullet from the last room follows the hero into this one',
+    '  xor a',
+    '  ld (hshot), a',
+    '  ld (eshots), a',
+    '  ld (eshots+4), a',
+    '  ld (eshots+8), a',
+    '  ld (eshots+12), a',
     '  ret',
     '',
     'resetPlayer:',
@@ -575,15 +582,27 @@
     '  ld (vy), a',
     '  xor a',
     '  ld (onGround), a',
+    '  ld (gravAcc), a',
     'mpG:',
+    '; gravity in fifths of a pixel a frame, so the hero rises and falls over',
+    '; the same height and time as he does in the Play tab',
+    '  ld a, (gravAcc)',
+    '  inc a',
+    '  ld (gravAcc), a',
+    '  cp 5',
+    '  jr c, mpGravity',
+    '  xor a',
+    '  ld (gravAcc), a',
     '  ld a, (vy)',
-    '  add a, 1',
+    '  inc a',
     '  ld (vy), a',
+    'mpGravity:',
+    '  ld a, (vy)',
     '  cp 0x80',
     '  jr nc, mpY',
-    '  cp 9',
+    '  cp 7',
     '  jr c, mpY',
-    '  ld a, 8',
+    '  ld a, 6',
     '  ld (vy), a',
     'mpY:',
     '  call moveY',
@@ -1096,7 +1115,11 @@
     'edgeTurn:',
     '  ld a, (keys)',
     '  bit 1, a',
-    '  ret z',
+    '  jr nz, etRight',
+    '  bit 0, a',
+    '  jr nz, etLeft',
+    '  ret',
+    'etRight:',
     '  ld hl, (px)',
     '  ld a, h',
     '  or a',
@@ -1108,26 +1131,45 @@
     '  cp 2',
     '  ret c',
     '  ld a, (pscreen)',
-    '  ld b, a',
     '  inc a',
     '  ld (pscreen), a',
-    '  ld a, (roomScreens)',
-    '  cp b',
-    '  jr nz, et1',
-    '  ; back to the first screen',
-    '  xor a',
-    '  ld (pscreen), a',
-    'et1:',
-    '  ld a, (pscreen)',
     '  ld hl, roomScreens',
     '  cp (hl)',
-    '  jr c, et2',
+    '  jr c, etFlip',
     '  xor a',
     '  ld (pscreen), a',
-    'et2:',
+    'etFlip:',
     '  xor a',
     '  ld (px), a',
     '  ld (px+1), a',
+    '  jr etRedraw',
+    'etLeft:',
+    '  ld hl, (px)',
+    '  ld a, h',
+    '  or a',
+    '  ret nz',
+    '  ld a, l',
+    '  or a',
+    '  ret nz',
+    '  ld a, (roomScreens)',
+    '  cp 2',
+    '  ret c',
+    '  ld a, (pscreen)',
+    '  or a',
+    '  jr z, etBack',
+    '  dec a',
+    '  ld (pscreen), a',
+    '  jr etFlipBack',
+    'etBack:',
+    '  ld a, (roomScreens)',
+    '  dec a',
+    '  ld (pscreen), a',
+    'etFlipBack:',
+    '  ld a, 248',
+    '  ld (px), a',
+    '  xor a',
+    '  ld (px+1), a',
+    'etRedraw:',
     '  call clearCrumble',
     '  call setCells',
     '  call drawScreen',
@@ -1292,12 +1334,23 @@
     '  ld hl, (enemyCursor)',
     '  ld a, (hl)',
     '  cp 247',
-    '  jr c, meC',
+    '  jr c, meLeftEdge',
     '  ld a, 246',
     '  ld (hl), a',
     '  ld de, 3',
     '  add hl, de',
     '  ld a, 0xff',
+    '  ld (hl), a',
+    '  jr meC',
+    '; the left edge turns him back rather than letting him wrap round',
+    'meLeftEdge:',
+    '  or a',
+    '  jr nz, meC',
+    '  ld a, 1',
+    '  ld (hl), a',
+    '  ld de, 3',
+    '  add hl, de',
+    '  ld a, 1',
     '  ld (hl), a',
     'meC:',
     '  ld hl, (enemyCursor)',
@@ -1746,6 +1799,12 @@
     '  ld (enemyCount), a',
     'hhLoop:',
     '  ld hl, (enemyCursor)',
+    '  ld de, 4',
+    '  add hl, de',
+    '  ld a, (pscreen)',
+    '  cp (hl)',
+    '  jr nz, hhNext',
+    '  ld hl, (enemyCursor)',
     '  ld a, (hl)',
     '  srl a',
     '  srl a',
@@ -2131,6 +2190,7 @@
     'lives: defb 3',
     'score: defw 0',
     'walkAcc: defb 0',
+    'gravAcc: defb 0',
     'waitTimer: defb 0',
     'textc: defb 0',
     'textr: defb 0',
@@ -2218,7 +2278,7 @@
     return {
       lives: Math.max(1, Math.min(9, Math.round(Number(project.lives)) || 3)),
       pickup: pickup,
-      jumpV: Math.max(2, Math.min(12, Math.round(jump * 7 / 200))),
+      jumpV: Math.max(1, Math.min(6, Math.round(jump / 50))),
       walkV: walk,
       titleOn: project.titleOn ? 1 : 0,
       titleRoom: room,
@@ -2466,18 +2526,25 @@
   function basicLoader(loadAddress) {
     var out = [];
 
-    var line10 = [0xef, 0x20, 0x22, 0x22, 0x20, 0xaf];
-    out.push(0x00, 0x0a, line10.length & 0xff, (line10.length >> 8) & 0xff);
-    Array.prototype.push.apply(out, line10);
-    out.push(0x0d);
+    /* A line is: its number (two bytes, high first), the length of what follows
+       (two bytes, low first, counting the carriage return), the tokenised text,
+       then the 0x0D the ROM looks for. */
+    function line(number, tokens) {
+      out.push((number >> 8) & 0xff, number & 0xff);
+      out.push((tokens.length + 1) & 0xff, ((tokens.length + 1) >> 8) & 0xff);
+      Array.prototype.push.apply(out, tokens);
+      out.push(0x0d);
+    }
+
+    line(10, [0xef, 0x20, 0x22, 0x22, 0x20, 0xaf]);          /* LOAD "" CODE */
 
     var digits = String(loadAddress);
-    var line20 = [0xf9, 0x20, 0xc0, 0x20];
+    var line20 = [0xf9, 0x20, 0xc0, 0x20];                   /* RANDOMIZE USR */
     for (var i = 0; i < digits.length; i++) line20.push(digits.charCodeAt(i));
-    out.push(0x00, 0x14, line20.length & 0xff, (line20.length >> 8) & 0xff);
-    Array.prototype.push.apply(out, line20);
-    out.push(0x0d);
+    line(20, line20);
 
+    /* the end of the program area, as the ROM leaves it */
+    out.push(0x80, 0x00);
     return out;
   }
 

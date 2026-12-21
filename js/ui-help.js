@@ -183,15 +183,16 @@
         '**Download .json**: the whole project as a file, which **Load project** reads back.',
         '**Export playable HTML**: a standalone page carrying the engine, font, beeper sounds and ' +
         'the whole project, so the game plays on its own, with its pad on a touch screen. Sprites ' +
-        'are drawn on the 8x8 cell grid and a room wider than one screen flips to its next screen ' +
-        'at the edge rather than scrolling smoothly.',
+        'are drawn on the 8x8 cell grid.',
         '**Export .tap tape**: real Z80 code at #8000 written into a cassette image with a BASIC ' +
-        'loader, for an emulator or a real machine.',
+        'loader, for an emulator or a real machine. A wide room flips to the screen beside the ' +
+        'hero at either edge, and a door leaves him at the start point of the room it names.',
         '**Export .sna**: the same code in a 48K snapshot that starts by itself.'
       ] },
       { p: 'Before a tape or a snapshot is handed over, the app runs the assembled code in its own ' +
         'Z80 emulator for three frames and checks that it reaches the frame loop and draws the ' +
-        'screen. If the test fails, the file is not written and the reason is reported instead. ' +
+        'screen, and reads the tape\'s BASIC loader back line by line. If the test fails, the file ' +
+        'is not written and the reason is reported instead. ' +
         'The exported game plays with **O** and **P** to walk, **Q** and **A** to climb, ' +
         '**SPACE** to jump and **X** to fire, with the same blocks, bad guys, rooms and Game ' +
         'settings as the editor. **Start over** returns the editor to a fresh project.' }

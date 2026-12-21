@@ -80,8 +80,9 @@ machine. `Export .sna snapshot` puts the same code into a 48K memory image with 
 the stack, so the snapshot starts by itself.
 
 Before a tape is handed over, the app runs the assembled code in its own Z80 emulator for three
-frames and checks that it reaches the frame loop and draws the screen. If that test fails the tape is
-not written and the failure is reported instead.
+frames and checks that it reaches the frame loop and draws the screen, and reads the tape's BASIC
+loader back to check that a real ROM would find the end of every line and of the program itself. If
+that test fails the tape is not written and the failure is reported instead.
 
 The exported game plays with O and P to walk, Q and A to climb, SPACE to jump and X to fire, and uses
 the same blocks, bad guys, rooms and Game settings as the editor: hazards cost a life, doors lead to
@@ -89,10 +90,12 @@ the room they name, keys open locked blocks, crumbling blocks break away, convey
 sideways, ladders are climbed, shooting bad guys fire back, bad guys cost a life on touch, lives and
 the score show in a HUD over the game, an optional title screen shows the chosen room with the game
 name in block letters, and the Jump and Walk settings set how high he jumps and how fast he walks.
+Its gravity is a fifth of a pixel a frame, so the arc is as high and lasts as long as it does in the
+Play tab. A room wider than one screen flips to the screen beside it at either edge of the hero's
+walk, and going through a door puts him at the start point of the room it names.
 The standalone HTML export carries the engine, the font, the beeper sounds and the whole project, so
-it plays as it does in the Play tab. Differences from the in-app game: sprites are drawn on the 8x8
-cell grid, and a room wider than one screen flips to its next screen at the edge rather than
-scrolling smoothly.
+it plays as it does in the Play tab. Its one difference from the in-app game: sprites are drawn on
+the 8x8 cell grid.
 
 ## Files
 
