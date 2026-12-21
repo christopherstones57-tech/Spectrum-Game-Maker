@@ -133,6 +133,24 @@
     });
     addField('Conveyor direction', directionSelect);
 
+    var travelSelect = document.createElement('select');
+    for (var t = 1; t <= 8; t++) {
+      var travelOpt = document.createElement('option');
+      travelOpt.value = String(t);
+      travelOpt.textContent = t + (t === 1 ? ' cell' : ' cells');
+      travelSelect.appendChild(travelOpt);
+    }
+    addField('Travel', travelSelect);
+
+    var periodSelect = document.createElement('select');
+    for (var per = 1; per <= 8; per++) {
+      var periodOpt = document.createElement('option');
+      periodOpt.value = String(per);
+      periodOpt.textContent = per + (per === 1 ? ' second' : ' seconds');
+      periodSelect.appendChild(periodOpt);
+    }
+    addField('Period', periodSelect);
+
     editCol.appendChild(fields);
 
     var tools = SGM.el('div', 'btn-row full-hide');
@@ -219,6 +237,10 @@
       targetInput.disabled = b.kind !== 'door';
       directionSelect.value = b.direction === 'left' ? 'left' : 'right';
       directionSelect.disabled = b.kind !== 'conveyor';
+      travelSelect.value = String(SGM.clampTravel(b.travel));
+      travelSelect.disabled = b.kind !== 'moving';
+      periodSelect.value = String(SGM.clampPeriod(b.period));
+      periodSelect.disabled = b.kind !== 'appearing';
       delButton.disabled = selected === 0 || project().blocks.length <= 2;
       paintCanvas();
     }
@@ -248,6 +270,8 @@
         if (b.kind === 'conveyor' && b.direction !== 'left' && b.direction !== 'right') {
           b.direction = 'right';
         }
+        if (b.kind === 'moving') b.travel = SGM.clampTravel(b.travel);
+        if (b.kind === 'appearing') b.period = SGM.clampPeriod(b.period);
         commit();
         syncForm();
       });
@@ -266,6 +290,22 @@
       if (!b || b.kind !== 'conveyor') return;
       b.direction = directionSelect.value === 'left' ? 'left' : 'right';
       directionSelect.value = b.direction;
+      commit();
+    });
+
+    travelSelect.addEventListener('change', function () {
+      var b = current();
+      if (!b || b.kind !== 'moving') return;
+      b.travel = SGM.clampTravel(travelSelect.value);
+      travelSelect.value = String(b.travel);
+      commit();
+    });
+
+    periodSelect.addEventListener('change', function () {
+      var b = current();
+      if (!b || b.kind !== 'appearing') return;
+      b.period = SGM.clampPeriod(periodSelect.value);
+      periodSelect.value = String(b.period);
       commit();
     });
 

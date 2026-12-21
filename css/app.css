@@ -475,6 +475,9 @@ img, canvas {
 
 .hud.hidden { display: none; }
 
+.hud-keys { margin-left: 12px; margin-right: auto; }
+.hud-keys.hidden { display: none; }
+
 .overlay {
   position: absolute;
   inset: 0;

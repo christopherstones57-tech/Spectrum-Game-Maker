@@ -216,6 +216,11 @@
         if (o[1] && o[1].kind === 'expr') return [0xc6, num(1) & 0xff];
         if (o[0] && o[0].kind === 'expr') return [0xc6, num(0) & 0xff];
         return [0x80 | reg(1)];
+      case 'adc':
+        if (o[1] && REG8.hasOwnProperty(o[1].name)) return [0x88 | reg(1)];
+        if (o[1] && o[1].kind === 'expr') return [0xce, num(1) & 0xff];
+        if (o[0] && o[0].kind === 'expr') return [0xce, num(0) & 0xff];
+        return [0x88 | reg(1)];
       case 'sub':
         if (o[0].kind === 'expr') return [0xd6, num(0) & 0xff];
         return [0x90 | reg(0)];

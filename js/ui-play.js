@@ -21,8 +21,10 @@
 
     var hud = SGM.el('div', 'hud');
     var livesLabel = SGM.el('span', null, 'LIVES 3');
+    var keyLabel = SGM.el('span', 'hud-keys hidden', 'K 0');
     var scoreLabel = SGM.el('span', null, '0');
     hud.appendChild(livesLabel);
+    hud.appendChild(keyLabel);
     hud.appendChild(scoreLabel);
     stage.appendChild(hud);
 
@@ -126,6 +128,10 @@
     function titleOn() { return !!app.project.titleOn; }
 
     function setLives(n) { livesLabel.textContent = 'LIVES ' + n; }
+    function setKeys(n) {
+      keyLabel.textContent = 'K ' + n;
+      keyLabel.classList.toggle('hidden', n <= 0);
+    }
     function setScore(n) { scoreLabel.textContent = 'SCORE ' + n; }
 
     function syncSettings() {
@@ -210,13 +216,15 @@
         if (value > lastScore) play('pickup');
         lastScore = value;
         setScore(value);
-      } else if (type === 'jump') play('jump');
+      } else if (type === 'keys') setKeys(Math.max(0, value));
+      else if (type === 'jump') play('jump');
       else if (type === 'death') play(value === 'enemy' ? 'baddie' : 'death');
       else if (type === 'exit') play('exit');
       else if (type === 'title') {
         hideOverlay();
         hud.classList.add('hidden');
         setLives(SGM.gameLives(app.project));
+        setKeys(0);
         setScore(0);
         status.textContent = 'Title screen: press jump (space or the up button) to start.';
       } else if (type === 'level') {
@@ -245,6 +253,7 @@
       hideOverlay();
       lastScore = 0;
       setLives(SGM.gameLives(project));
+      setKeys(0);
       setScore(0);
       SGM.unlockSound();
       game = new SGM.Game(screen, project, project.activeLevel, { onEvent: handleEvent });

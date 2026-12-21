@@ -16,7 +16,7 @@
   var KEY = 10;
   var LOCKED = 11;
   var CRUMBLE = 12;
-  var DOOR_HOME = 14;   /* added in demoProject, after the stock Conveyor, leading to room 1 */
+  var DOOR_HOME = 16;   /* added in demoProject, after the stock Spring, leading to room 1 */
 
   /* Sprite numbers as SGM.defaultSprites() lists them, plus the gunner. */
   var BLOB = 1;

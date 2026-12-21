@@ -163,7 +163,7 @@
         fetch('js/spectrum.js?v=1').then(function (r) { return r.text(); }),
         fetch('js/font.js?v=1').then(function (r) { return r.text(); }),
         fetch('js/sound.js?v=1').then(function (r) { return r.text(); }),
-        fetch('js/engine.js?v=3').then(function (r) { return r.text(); })
+        fetch('js/engine.js?v=7').then(function (r) { return r.text(); })
       ]).then(function (sources) {
         var html = SGM.buildStandalone(app.project, sources[0], sources[1], sources[2], sources[3]);
         download(safeName(app.project.name) + '.html', html, 'text/html');
@@ -240,14 +240,22 @@
       'document.getElementById("wrap").appendChild(screen.canvas);',
       'var hud = document.getElementById("hud");',
       'var lastScore = 0;',
+      'var hudLives = SGM.gameLives(PROJECT);',
+      'var hudKeys = 0;',
+      'var hudScore = 0;',
+      'function drawHud() {',
+      '  hud.textContent = "LIVES " + hudLives + (hudKeys > 0 ? "  K " + hudKeys : "") + "  SCORE " + hudScore;',
+      '}',
       'function sound(name) { SGM.playSoundKey(PROJECT, name); }',
       'var game = new SGM.Game(screen, PROJECT, 0, { onEvent: function (type, value) {',
       '  if (type === "score") {',
       '    if (value > lastScore) sound("pickup");',
       '    lastScore = value;',
-      '    hud.textContent = "SCORE " + value;',
+      '    hudScore = value;',
+      '    drawHud();',
       '  }',
-      '  else if (type === "lives") hud.textContent = "LIVES " + value;',
+      '  else if (type === "lives") { hudLives = value; drawHud(); }',
+      '  else if (type === "keys") { hudKeys = value; drawHud(); }',
       '  else if (type === "jump") sound("jump");',
       '  else if (type === "death") sound(value === "enemy" ? "baddie" : "death");',
       '  else if (type === "exit") sound("exit");',
@@ -255,7 +263,7 @@
       '  else if (type === "gameover") { hud.textContent = "GAME OVER  SCORE " + value; if (!PROJECT.titleOn) game.stop(); }',
       '  else if (type === "win") { hud.textContent = "YOU WIN  SCORE " + value; if (!PROJECT.titleOn) game.stop(); }',
       '} });',
-      'hud.textContent = PROJECT.titleOn ? "PRESS JUMP TO START" : "LIVES " + SGM.gameLives(PROJECT);',
+      'if (PROJECT.titleOn) hud.textContent = "PRESS JUMP TO START"; else drawHud();',
       'game.start();',
       'window.addEventListener("pointerdown", function () { SGM.unlockSound(); });',
       'window.addEventListener("keydown", function () { SGM.unlockSound(); });',

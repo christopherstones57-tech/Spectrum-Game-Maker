@@ -19,7 +19,10 @@
     { value: 'key', label: 'Key (opens locks)' },
     { value: 'locked', label: 'Locked (needs a key)' },
     { value: 'crumble', label: 'Crumbling (breaks when stood on)' },
-    { value: 'conveyor', label: 'Conveyor (carries the hero sideways)' }
+    { value: 'conveyor', label: 'Conveyor (carries the hero sideways)' },
+    { value: 'moving', label: 'Moving (slides back and forth)' },
+    { value: 'appearing', label: 'Appearing (stands solid, then vanishes)' },
+    { value: 'spring', label: 'Spring (bounces the hero up)' }
   ];
 
   SGM.BEHAVIOURS = [
@@ -40,8 +43,22 @@
     var b = { name: name, kind: kind, ink: ink, paper: paper, bright: bright, rows: SGM.copyRows(rows) };
     if (kind === 'door') b.target = SGM.clampRoomTarget(target);
     if (kind === 'conveyor') b.direction = 'right';
+    if (kind === 'moving') b.travel = 2;
+    if (kind === 'appearing') b.period = 2;
     return b;
   }
+
+  SGM.clampTravel = function (value) {
+    var n = Math.round(Number(value));
+    if (isNaN(n)) n = 2;
+    return Math.max(1, Math.min(8, n));
+  };
+
+  SGM.clampPeriod = function (value) {
+    var n = Math.round(Number(value));
+    if (isNaN(n)) n = 2;
+    return Math.max(1, Math.min(8, n));
+  };
 
   /* Door blocks name the room they lead to, as the room number shown in the
      Level tab, counting from 1. */
@@ -156,6 +173,14 @@
       block('Conveyor', 'conveyor', 5, 0, true, [
         '........', '..#.....', '..##....', '..###...',
         '..####..', '..###...', '..##....', '..#.....'
+      ]),
+      block('Appearing', 'appearing', 4, 0, true, [
+        '#.#.#.#.', '........', '#......#', '........',
+        '#......#', '........', '#......#', '#.#.#.#.'
+      ]),
+      block('Spring', 'spring', 6, 0, true, [
+        '..####..', '..#..#..', '..####..', '..#..#..',
+        '..####..', '..#..#..', '..####..', '########'
       ])
     ];
   };
@@ -373,6 +398,8 @@
       if (i === 0) { b.kind = 'empty'; b.name = 'Empty'; }
       if (b.kind === 'door') b.target = SGM.clampRoomTarget(b.target);
       if (b.kind === 'conveyor') b.direction = b.direction === 'left' ? 'left' : 'right';
+      if (b.kind === 'moving') b.travel = SGM.clampTravel(b.travel);
+      if (b.kind === 'appearing') b.period = SGM.clampPeriod(b.period);
       if (!b.rows || b.rows.length !== 8) b.rows = SGM.blankRows();
     });
 

@@ -12,13 +12,22 @@ over a golden starburst.
 
 - **Blocks** — design the 8x8 tiles a level is built from. Each has an ink and paper colour, a
   bright flag and a type: empty, solid, ladder, hazard, pickup, exit, door, key, locked,
-  crumbling or conveyor. Block 0 is always the empty cell. A ladder is walked through until the
+  crumbling, conveyor, moving, appearing or spring. Block 0 is always the empty cell. A ladder is
+  walked through until the
   hero climbs it. A door carries the number of the room it leads to. A key is collected like a
   pickup, and a locked block stands solid until the hero touches it holding a key, which opens it
   and is spent. A crumbling block stands until the hero steps on it, then breaks away after a
   moment for the rest of the room. A conveyor has a Left or Right direction and carries the hero
   along at half his walking speed while he stands on it, though he can still walk against it,
-  jump off or climb. The pixel grid is ruled so every pixel shows, Flip and Mirror turn the tile
+  jump off or climb. A moving block slides along its row at 16 pixels a second, back and forth,
+  turning at a solid block or the room edge, carrying the hero while he stands on it; its Travel
+  select is 1 to 8 cells, default 2. An appearing block stands solid for its Period, vanishes
+  for the same time and then repeats, so a gap opens and closes; its Period select is 1 to 8
+  seconds, default 2, it starts solid and the pattern resets when the room is entered, and it
+  is solid only while it is showing. A spring is solid like a floor to everything, and landing
+  on it bounces the hero up at about one and a half times the Jump setting. The pixel grid is
+  ruled so every pixel shows, Flip and
+  Mirror turn the tile
   over left or right or top to bottom, Zoom grows and shrinks the grid, and Full screen blows it
   up to the whole display.
 - **Bad Guys** — draw the hero and the enemies, 8x8 with a transparent background, up to four
@@ -45,7 +54,8 @@ over a golden starburst.
 - **Play** — run the room you are editing and on through the rest: walk, jump, climb, shoot, collect, avoid
   spikes and enemies, reach the exit. Arrow keys / A-D, up and down on a ladder, space to jump, X or the
   SHOOT button to fire a bullet that knocks out a bad guy, or the on-screen pad. The Game settings section sets the starting lives, what a pickup is worth, how high the hero jumps, how fast he walks and whether he can stomp bad guys, and an optional title screen: a room of your choice with the game name drawn in Spectrum block letters,
-  shown before play and again when the game ends. Lives and score sit over the game as you play.
+  shown before play and again when the game ends. Lives and score sit over the game as you play, and
+  while keys are held a K and their number sit beside the lives, hidden at zero.
 - **Tape** — the tape test screen: the assembled Z80 program runs in the app's own emulator inside a
   grey television-style frame, with Run, Stop and Restart buttons and a status line of frames run,
   room reached and program counter. O and P walk, Q and A climb, SPACE jumps and X fires, as on the
@@ -87,11 +97,14 @@ The exported game plays with O and P to walk, Q and A to climb, SPACE (or Q off 
 and X to fire, and uses the same blocks, bad guys, rooms and Game settings as the editor: hazards
 cost a life, doors lead to
 the room they name, keys open locked blocks, crumbling blocks break away, conveyors carry the hero
-sideways, ladders are climbed, shooting bad guys fire back, touching a bad guy costs a life unless
+sideways, moving blocks slide back and forth and carry him too, appearing blocks come and go on
+their period and are solid only while showing, springs bounce him at one and a half times Jump,
+ladders are climbed, shooting bad guys fire back,
+touching a bad guy costs a life unless
 Stomp bad guys is on and the hero lands on him from above, which knocks the bad guy out and bounces
-the hero, lives and the score show in a HUD over the game, an optional title screen shows the chosen
-room with the game name in block letters, and the Jump and Walk settings set how high he jumps and
-how fast he walks.
+the hero, lives, the keys held and the score show in a HUD over the game with the key count hidden
+at zero, an optional title screen shows the chosen room with the game name in block letters, and the
+Jump and Walk settings set how high he jumps and how fast he walks.
 Its gravity is a fifth of a pixel a frame, so the arc is as high and lasts as long as it does in the
 Play tab. A room wider than one screen flips to the screen beside it at either edge of the hero's
 walk, and going through a door puts him at the start point of the room it names.

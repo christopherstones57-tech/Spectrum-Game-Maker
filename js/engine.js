@@ -64,12 +64,15 @@
     this.lives = SGM.gameLives(project);
     this.score = 0;
     this.state = 'playing';
-    this.doorLock = false;
     this.titleTimer = 0;
+    this.keyCount = 0;
+    this.enemies = [];
+    this.movers = [];
+    this.appearTime = 0;
+    this.doorLock = false;
     this.bullets = [];
     this.enemyShots = [];
     this.fireCooldown = 0;
-    this.keyCount = 0;
     this.crumble = {};
     this.stompFalling = false;
     this.stompPrevFoot = 0;
@@ -112,6 +115,7 @@
     this.lives = SGM.gameLives(this.project);
     this.score = 0;
     this.keyCount = 0;
+    this.onEvent('keys', this.keyCount);
     this.titleTimer = 0;
     if (this.titleRoomIndex() >= 0) this.showTitle();
     else this.loadLevel(this.startIndex);
@@ -131,6 +135,8 @@
     this.width = this.cols * CELL;
     this.cameraX = 0;
     this.enemies = [];
+    this.movers = [];
+    this.appearTime = 0;
     this.doorLock = false;
     this.bullets = [];
     this.enemyShots = [];
@@ -146,6 +152,7 @@
     this.keyCount = 0;
     this.titleTimer = 0;
     this.onEvent('lives', this.lives);
+    this.onEvent('keys', this.keyCount);
     this.onEvent('score', this.score);
     this.loadLevel(this.startIndex);
   };
@@ -189,6 +196,34 @@
       };
     });
 
+    this.movers = [];
+    for (var i = 0; i < this.cells.length; i++) {
+      var blockIndex = this.cells[i];
+      var block = this.project.blocks[blockIndex];
+      if (!block || block.kind !== 'moving') continue;
+      var cx = i % this.cols;
+      var cy = Math.floor(i / this.cols);
+      var origin = cx * CELL;
+      var travel = Math.max(1, Math.min(8, Math.round(Number(block.travel)) || 2)) * CELL;
+      var max = Math.min(origin + travel, this.width - CELL);
+      var dir = 1;
+      var min = origin;
+      if (max <= origin) {
+        min = Math.max(0, origin - travel);
+        max = origin;
+        dir = -1;
+      }
+      this.movers.push({
+        x: origin,
+        y: cy * CELL,
+        origin: min,
+        max: max,
+        dir: dir,
+        block: blockIndex
+      });
+      this.cells[i] = 0;
+    }
+
     var start = level.start || { x: 2, y: ROWS - 3 };
     var arrive = typeof fromRoom === 'number' ? this.findDoor(index, fromRoom) : null;
     var at = arrive || start;
@@ -211,6 +246,7 @@
     this.enemyShots = [];
     this.fireCooldown = 0;
     this.crumble = {};
+    this.appearTime = 0;
     this.state = 'playing';
     this.updateCamera(true);
     this.onEvent('level', index);
@@ -245,13 +281,53 @@
     return this.project.blocks[this.cells[cy * this.cols + cx]] || null;
   };
 
+  /* Appearing blocks start solid when a room is entered and alternate
+     between showing and vanishing every Period seconds. */
+  Game.prototype.appearingShown = function (block) {
+    var period = Math.round(Number(block.period));
+    if (isNaN(period)) period = 2;
+    period = Math.max(1, Math.min(8, period));
+    return (this.appearTime % (period * 2)) < period;
+  };
+
+  Game.prototype.solidBlock = function (b) {
+    if (!b) return false;
+    if (b.kind === 'solid' || b.kind === 'locked' ||
+      b.kind === 'crumble' || b.kind === 'conveyor' ||
+      b.kind === 'spring') return true;
+    return b.kind === 'appearing' && this.appearingShown(b);
+  };
+
   Game.prototype.isSolid = function (cx, cy) {
     if (cx < 0 || cx >= this.cols) return true;
     if (cy < 0) return false;
     if (cy >= ROWS) return true;
-    var b = this.project.blocks[this.cells[cy * this.cols + cx]];
-    return !!b && (b.kind === 'solid' || b.kind === 'locked' ||
-      b.kind === 'crumble' || b.kind === 'conveyor');
+    return this.solidBlock(this.project.blocks[this.cells[cy * this.cols + cx]]);
+  };
+
+  /* The row of the cells that hold the hero up: he comes to rest a fraction of
+     a pixel above them, so the cell just below his feet is the one he stands
+     on, not the one his feet's own pixel falls in. */
+  Game.prototype.supportRow = function () {
+    return Math.floor((this.player.y + this.player.h + 1) / CELL);
+  };
+
+  /* True when the cell under the hero's feet is a spring. */
+  Game.prototype.springUnder = function () {
+    var p = this.player;
+    var x0 = Math.floor(p.x / CELL);
+    var x1 = Math.floor((p.x + p.w - 0.001) / CELL);
+    var y0 = Math.floor((p.y + 1) / CELL);
+    var y1 = Math.floor((p.y + 1 + p.h - 0.001) / CELL);
+    for (var cy = y0; cy <= y1; cy++) {
+      if (cy < 0 || cy >= ROWS) continue;
+      for (var cx = x0; cx <= x1; cx++) {
+        if (cx < 0 || cx >= this.cols) continue;
+        var b = this.project.blocks[this.cells[cy * this.cols + cx]];
+        if (b && b.kind === 'spring') return true;
+      }
+    }
+    return false;
   };
 
   Game.prototype.kindAt = function (cx, cy) {
@@ -275,7 +351,7 @@
   Game.prototype.conveyorDirection = function () {
     var p = this.player;
     if (!p.onGround) return 0;
-    var row = Math.floor((p.y + p.h) / CELL);
+    var row = this.supportRow();
     if (row < 0 || row >= ROWS) return 0;
     var x0 = Math.floor(p.x / CELL);
     var x1 = Math.floor((p.x + p.w - 0.001) / CELL);
@@ -346,10 +422,7 @@
     var ahead = dir > 0 ? x1 + 1 : x0 - 1;
     if (ahead < 0 || ahead >= this.cols) return false;
     var block = this.project.blocks[this.cells[row * this.cols + ahead]];
-    if (!block || !(block.kind === 'solid' || block.kind === 'locked' ||
-      block.kind === 'crumble' || block.kind === 'conveyor')) {
-      return false;
-    }
+    if (!this.solidBlock(block)) return false;
     var nx = ahead * CELL + 1;
     var ny = (row - 1) * CELL;
     if (this.hits(nx, ny)) return false;
@@ -387,6 +460,11 @@
         if (this.isSolid(cx, cy)) return true;
       }
     }
+    for (var i = 0; i < this.movers.length; i++) {
+      var m = this.movers[i];
+      if (x < m.x + CELL && x + p.w > m.x &&
+          y < m.y + CELL && y + p.h > m.y) return true;
+    }
     return false;
   };
 
@@ -419,6 +497,45 @@
     return '';
   };
 
+  Game.prototype.moverBlocked = function (mover, nx) {
+    if (nx < 0 || nx + CELL > this.width) return true;
+    var row = Math.floor(mover.y / CELL);
+    var x0 = Math.floor(nx / CELL);
+    var x1 = Math.floor((nx + CELL - 0.001) / CELL);
+    for (var cx = x0; cx <= x1; cx++) {
+      if (this.isSolid(cx, row)) return true;
+    }
+    return false;
+  };
+
+  /* Moving blocks slide at 16 pixels a second, turn at a wall, the room edge
+     or the end of their travel, and carry the hero while he stands on one. */
+  Game.prototype.updateMovers = function (dt) {
+    var p = this.player;
+    for (var i = 0; i < this.movers.length; i++) {
+      var m = this.movers[i];
+      var riding = p.onGround && (p.y + p.h) - m.y > -1.5 && (p.y + p.h) - m.y < 1.5 &&
+        p.x < m.x + CELL && p.x + p.w > m.x;
+      var dx = m.dir * 16 * dt;
+      var nx = m.x + dx;
+      var hit = false;
+      if (dx > 0 && nx > m.max) hit = true;
+      else if (dx < 0 && nx < m.origin) hit = true;
+      else if (this.moverBlocked(m, nx)) hit = true;
+      else if (!riding && nx < p.x + p.w && nx + CELL > p.x &&
+               m.y < p.y + p.h && m.y + CELL > p.y) hit = true;
+      if (hit) {
+        m.dir = -m.dir;
+        continue;
+      }
+      m.x = nx;
+      if (riding) {
+        this.moveX(dx);
+        p.onGround = this.hits(p.x, p.y + 1);
+      }
+    }
+  };
+
   Game.prototype.update = function (dt) {
     if (this.state === 'title') {
       if (this.keys.jump || this.keys.up) this.startGame();
@@ -434,6 +551,8 @@
     var p = this.player;
     this.stompFalling = false;
     this.stompPrevFoot = p.y + p.h;
+    this.appearTime += dt;
+    this.updateMovers(dt);
 
     var dir = 0;
     if (this.keys.left) dir -= 1;
@@ -484,6 +603,10 @@
       p.onGround = landing === 'floor';
       this.stompFalling = p.y > beforeY;
       this.stompPrevFoot = beforeFoot;
+      if (p.onGround && this.springUnder()) {
+        p.vy = -SGM.gameJump(this.project) * 1.5;
+        p.onGround = false;
+      }
     }
 
     if (!climbing) {
@@ -670,7 +793,7 @@
   Game.prototype.updateCrumble = function (dt) {
     var p = this.player;
     if (p.onGround && this.hits(p.x, p.y + 1)) {
-      var row = Math.floor((p.y + p.h) / CELL);
+      var row = this.supportRow();
       if (row >= 0 && row < ROWS) {
         var x0 = Math.floor(p.x / CELL);
         var x1 = Math.floor((p.x + p.w - 0.001) / CELL);
@@ -697,14 +820,16 @@
   };
 
   /* A key in hand opens the locked block the hero is touching: the block
-     vanishes, the key is spent, and the way is clear. */
+     vanishes, the key is spent, and the way is clear. He comes to rest a
+     fraction of a pixel short of a solid block, so the box he probes is his
+     own grown by one pixel all round. */
   Game.prototype.openLocks = function () {
     if (this.keyCount <= 0) return;
     var p = this.player;
     var x0 = Math.floor((p.x - 1) / CELL);
-    var x1 = Math.floor((p.x + p.w) / CELL);
+    var x1 = Math.floor((p.x + p.w + 1) / CELL);
     var y0 = Math.floor((p.y - 1) / CELL);
-    var y1 = Math.floor((p.y + p.h) / CELL);
+    var y1 = Math.floor((p.y + p.h + 1) / CELL);
     for (var cy = y0; cy <= y1; cy++) {
       for (var cx = x0; cx <= x1; cx++) {
         if (cx < 0 || cx >= this.cols || cy < 0 || cy >= ROWS) continue;
@@ -713,6 +838,7 @@
         if (b && b.kind === 'locked') {
           this.cells[idx] = 0;
           this.keyCount -= 1;
+          this.onEvent('keys', this.keyCount);
           return;
         }
       }
@@ -739,6 +865,7 @@
         } else if (b.kind === 'key') {
           this.cells[idx] = 0;
           this.keyCount += 1;
+          this.onEvent('keys', this.keyCount);
         } else if (b.kind === 'hazard') {
           this.die('hazard');
           return;
@@ -825,6 +952,7 @@
         if (!idx) continue;
         var b = blocks[idx];
         if (!b) continue;
+        if (b.kind === 'appearing' && !this.appearingShown(b)) continue;
         s.drawBitsAt(cx * CELL - camera, row * CELL, this.blockBits[idx], SGM.inkIndex(b), SGM.paperIndex(b));
       }
     }
@@ -834,6 +962,16 @@
       this.drawTitle();
       s.present();
       return;
+    }
+
+    for (var m = 0; m < this.movers.length; m++) {
+      var mover = this.movers[m];
+      var moverBlock = blocks[mover.block];
+      if (!moverBlock) continue;
+      var mx = mover.x - camera;
+      if (mx < -CELL || mx > SGM.SCREEN_W) continue;
+      s.drawBitsAt(mx, mover.y, this.blockBits[mover.block],
+        SGM.inkIndex(moverBlock), SGM.paperIndex(moverBlock));
     }
 
     var sprites = this.project.sprites;

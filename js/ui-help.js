@@ -94,7 +94,17 @@
         'and is gone for the rest of the room. It comes back when the room is entered again.',
         '**Conveyor**: carries the hero along it at half the Walk speed while he stands on it, ' +
         'though he can still walk against it, jump off or climb. Set its direction to Left or ' +
-        'Right; it is solid to everything, and only the hero is carried.'
+        'Right; it is solid to everything, and only the hero is carried.',
+        '**Moving**: a solid platform that slides along its row at 16 pixels a second, back and ' +
+        'forth, carrying the hero while he stands on it and turning at a solid block or the room ' +
+        'edge. Set its Travel to 1 to 8 cells (default 2); it starts where it was painted again ' +
+        'when the room is entered.',
+        '**Appearing**: stands solid for its Period, vanishes for the same time, then comes back ' +
+        'again, so a gap opens and closes. Set its Period to 1 to 8 seconds (default 2); it ' +
+        'starts solid and the pattern resets when the room is entered, and it is solid only ' +
+        'while it is showing.',
+        '**Spring**: solid like a floor to everything, and landing on it bounces the hero up at ' +
+        'about one and a half times the Jump setting.'
       ] },
       { p: 'Tap or drag on the pixel grid to toggle pixels; the pixel grid is ruled so every pixel ' +
         'shows. **Flip** turns the tile over left to right and **Mirror** top to bottom. **Zoom** ' +
@@ -152,8 +162,9 @@
     addSection('PLAY TAB', [
       { p: '**RUN** plays the room you are editing and then on through the rest: walk, jump, ' +
         'climb, shoot, collect, avoid hazards and bad guys, and reach the exit. The HUD shows ' +
-        'lives and score over the game, and when the game ends it returns to the title screen or ' +
-        'starts again.' },
+        'lives, held keys and score over the game, with a K and the number of keys carried ' +
+        'beside the lives and hidden at zero, and when the game ends it returns to the title ' +
+        'screen or starts again.' },
       { p: 'Controls in the Play tab: arrow keys or **A** and **D** to walk, **up** or **space** ' +
         'to jump, **up** and **down** on a ladder to climb, **X** or the **SHOOT** button to fire ' +
         'a bullet that knocks out a bad guy, and the on-screen pad for the same moves on a ' +
@@ -197,8 +208,8 @@
         'is not written and the reason is reported instead. ' +
         'The exported game plays with **O** and **P** to walk, **Q** and **A** to climb, ' +
         '**SPACE** to jump and **X** to fire, with the same blocks, bad guys, rooms and Game ' +
-        'settings as the editor, including Stomp bad guys. **Start over** returns the editor to a ' +
-        'fresh project.' }
+        'settings as the editor, including Stomp bad guys and the held-key count in the HUD. ' +
+        '**Start over** returns the editor to a fresh project.' }
     ]);
 
     addSection('SAVES TAB', [
