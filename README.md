@@ -84,14 +84,15 @@ in the top bar; the 128K map is four times larger.
 ## The native exports
 
 `Export .tap tape` assembles the game into real Z80 code at `#8000` and writes a tape with a BASIC
-loader (`LOAD "" CODE`, then `RANDOMIZE USR 32768`), so it loads and runs on an emulator or a real
-machine. `Export .sna snapshot` puts the same code into a 48K memory image with the entry address on
-the stack, so the snapshot starts by itself.
+loader (`CLEAR 32767: LOAD "" CODE: RANDOMIZE USR 32768`), so it loads and runs on an emulator or a
+real machine. `Export .sna snapshot` puts the same code into a 48K memory image with the entry address
+on the stack, so the snapshot starts by itself.
 
 Before a tape is handed over, the app runs the assembled code in its own Z80 emulator for three
 frames and checks that it reaches the frame loop and draws the screen, and reads the tape's BASIC
-loader back to check that a real ROM would find the end of every line and of the program itself. If
-that test fails the tape is not written and the failure is reported instead.
+loader back the way a real ROM does: every line ends where its length says, the program ends on its
+marker, and every number in the loader is held in the ROM's own binary form, so the line can be run.
+If that test fails the tape is not written and the failure is reported instead.
 
 The exported game plays with O and P to walk, Q and A to climb, SPACE (or Q off a ladder) to jump
 and X to fire, and uses the same blocks, bad guys, rooms and Game settings as the editor: hazards

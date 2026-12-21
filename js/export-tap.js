@@ -3470,15 +3470,17 @@
     return tapBlock(0x00, body);
   }
 
-  /* The BASIC autoloader: one line that loads the game and starts it. The ROM
-     runs the line its header names and nothing after it when the tape is
-     loaded with LOAD "", so a second line would be left unread; both statements
-     on line 10 are read however the ROM takes the tape. */
+  /* The BASIC autoloader: one line that clears the memory above the game,
+     loads it and starts it. The ROM runs the line its header names and nothing
+     after it when the tape is loaded with LOAD "", so a second line would be
+     left unread; every statement on line 10 is read however the ROM takes the
+     tape. */
   function basicLoader(loadAddress) {
     var out = [];
 
-    /* A line is: its number (two bytes, high first), the length of what follows
-       (two bytes, low first, counting the carriage return), the tokenised text,
+    /* A line is: its number (two bytes, high byte first — the one two-byte
+       number the ROM keeps that way round), the length of what follows (two
+       bytes, low first, counting the carriage return), the tokenised text,
        then the 0x0D the ROM looks for. */
     function line(number, tokens) {
       out.push((number >> 8) & 0xff, number & 0xff);
@@ -3487,10 +3489,29 @@
       out.push(0x0d);
     }
 
-    /* LOAD "" CODE: RANDOMIZE USR 32768 */
-    var tokens = [0xef, 0x20, 0x22, 0x22, 0x20, 0xaf, 0x3a, 0xf9, 0x20, 0xc0, 0x20];
-    var digits = String(loadAddress);
-    for (var i = 0; i < digits.length; i++) tokens.push(digits.charCodeAt(i));
+    /* A number in a line is its digits and then the binary form the ROM's own
+       editor keeps beside them: the 0x0E marker, two zero bytes, the value low
+       byte first and a closing zero. The digits on their own are not a number
+       to the ROM that runs the line: its scanner reads past them to the 0x0E
+       and takes the five bytes after it, so a line without them runs off into
+       memory. */
+    function number(value) {
+      var digits = ' ' + value;
+      var bytes = [];
+      for (var i = 0; i < digits.length; i++) bytes.push(digits.charCodeAt(i));
+      bytes.push(0x0e, 0x00, 0x00, value & 0xff, (value >> 8) & 0xff, 0x00);
+      return bytes;
+    }
+
+    /* CLEAR 32767: LOAD "" CODE: RANDOMIZE USR 32768 */
+    var tokens = [];
+    tokens.push(0xfd);                                      /* CLEAR */
+    Array.prototype.push.apply(tokens, number(32767));
+    tokens.push(0x3a);                                      /* : */
+    tokens.push(0xef, 0x20, 0x22, 0x22, 0x20, 0xaf);        /* LOAD "" CODE */
+    tokens.push(0x3a);                                      /* : */
+    tokens.push(0xf9, 0x20, 0xc0);                          /* RANDOMIZE USR */
+    Array.prototype.push.apply(tokens, number(loadAddress));
     line(10, tokens);
 
     /* the end of the program area, as the ROM leaves it */

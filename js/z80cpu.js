@@ -622,13 +622,32 @@
     /* The ROM runs the line the header names and no line after it, so that line
        itself has to load the block and jump to where it sits. */
     if (!startBody) return 'the loader has no line ' + program.param1 + ' to start at';
-    var text = '';
+
+    /* A number in a line is its digits and then the ROM's own binary form of
+       it: the 0x0E marker, two zero bytes, the value low byte first and a
+       closing zero. The ROM's scanner reads past the digits to that marker and
+       takes the five bytes after it, so digits on their own are a line it
+       cannot run. */
+    var starts = false;
     for (var i = 0; i < startBody.length; i++) {
-      if (startBody[i] >= 32 && startBody[i] < 127) text += String.fromCharCode(startBody[i]);
+      if (startBody[i] < 0x30 || startBody[i] > 0x39) continue;
+      var value = 0;
+      while (i < startBody.length && startBody[i] >= 0x30 && startBody[i] <= 0x39) {
+        value = value * 10 + (startBody[i] - 0x30);
+        i++;
+      }
+      if (value > 0xffff || i + 6 > startBody.length || startBody[i] !== 0x0e ||
+          startBody[i + 1] !== 0x00 || startBody[i + 2] !== 0x00 ||
+          startBody[i + 3] !== (value & 0xff) ||
+          startBody[i + 4] !== ((value >> 8) & 0xff) ||
+          startBody[i + 5] !== 0x00) {
+        return 'the number ' + value + ' in the loader line is not in the ROM\'s own form';
+      }
+      if (value === code.param1) starts = true;
+      i += 5;
     }
-    var digits = String(code.param1);
-    if (text.indexOf(digits) < 0) {
-      return 'loader line ' + program.param1 + ' does not start the game at ' + digits;
+    if (!starts) {
+      return 'loader line ' + program.param1 + ' does not start the game at ' + code.param1;
     }
     return null;
   }
