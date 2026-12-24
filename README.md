@@ -56,13 +56,15 @@ over a golden starburst.
   room the active one and open it in the Level tab.
 - **Play** — run the room you are editing and on through the rest: walk, jump, climb, shoot, collect, avoid
   spikes and enemies, reach the exit. Arrow keys / A-D, up and down on a ladder, space to jump, X or the
-  SHOOT button to fire a bullet that knocks out a bad guy, or the on-screen pad. The Game settings section sets the starting lives, what a pickup is worth, how high the hero jumps, how fast he walks and whether he can stomp bad guys, and an optional title screen: a room of your choice with the game name drawn in Spectrum block letters,
+  SHOOT button to fire a bullet that knocks out a bad guy, or the on-screen pad. A wired or Bluetooth
+  joypad works too: the left stick or D-pad moves and climbs, A jumps, and X, B, Y, a shoulder or a
+  trigger fires. The Game settings section sets the starting lives, what a pickup is worth, how high the hero jumps, how fast he walks and whether he can stomp bad guys, and an optional title screen: a room of your choice with the game name drawn in Spectrum block letters,
   shown before play and again when the game ends. Lives and score sit over the game as you play, and
   while keys are held a K and their number sit beside the lives, hidden at zero.
 - **Tape** — the tape test screen: the assembled Z80 program runs in the app's own emulator inside a
   grey television-style frame, with Run, Stop and Restart buttons and a status line of frames run,
   room reached and program counter. O and P walk, Q and A climb, SPACE jumps and X fires, as on the
-  exported tape.
+  exported tape; a wired or Bluetooth joypad does the same.
 - **Save** — the memory map, project download and upload, and the exports: a standalone HTML game, a `.tap` cassette image and a `.sna` 48K snapshot.
 - **Saves** — work in progress kept on this device: name the game, save the whole of it, and load or
   delete any save from the list later.
@@ -121,8 +123,8 @@ ROM ticks its frame counter at `#5C78` on every interrupt, the frame loop takes 
 second from that counter and spends what is left of each frame on the speaker, so a sound plays
 for the frames it was written for; where no counter ticks (the app's own tape test), the loop
 falls back to `HALT` frames and a fixed slice of steps. The standalone HTML export carries the
-engine, the font, the beeper sounds and the whole project, so it plays as it does in the Play tab.
-Its one difference from the in-app game: sprites are drawn on the 8x8 cell grid.
+engine, the font, the beeper sounds and the whole project, so it plays as it does in the Play tab,
+keyboard, touch pad or a wired or Bluetooth joypad alike. Its one difference from the in-app game: sprites are drawn on the 8x8 cell grid.
 
 ## Files
 
@@ -139,6 +141,12 @@ Its one difference from the in-app game: sprites are drawn on the 8x8 cell grid.
   `js/ui-help.js` — panels
 - `js/panbox.js` — the scroll box the pixel editors sit in
 - `js/main.js` — tabs, storage wiring, memory meter, and the opening splash
+- `windows/` — the small Go launcher that serves the app's files on `127.0.0.1` and opens them in a
+  browser window for the Windows build on Game Jolt
+- `.github/workflows/gamejolt.yml` — builds the browser zip and the Windows zip and uploads both to
+  Game Jolt (see `GAMEJOLT.md`)
+- `.github/workflows/pages.yml` — publishes the app to GitHub Pages
+- `scripts/gamejolt-files.txt` — the app's own files packed into the Game Jolt builds
 
 ## Changing the files
 
