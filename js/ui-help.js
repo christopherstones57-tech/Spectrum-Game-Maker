@@ -168,7 +168,9 @@
       { p: 'Controls in the Play tab: arrow keys or **A** and **D** to walk, **up** or **space** ' +
         'to jump, **up** and **down** on a ladder to climb, **X** or the **SHOOT** button to fire ' +
         'a bullet that knocks out a bad guy, and the on-screen pad for the same moves on a ' +
-        'touch screen. Bullets fly straight from the hero, stop at solid blocks and the edge of ' +
+        'touch screen. A wired or Bluetooth joypad works too: the left stick or D-pad moves and ' +
+        'climbs, A jumps, and B, X, Y, a shoulder or a trigger fires. Bullets fly straight from ' +
+        'the hero, stop at solid blocks and the edge of ' +
         'the room, and have a short cool-down between shots.' },
       { p: '**Game settings** sets the starting lives, what a pickup is worth, how high the hero ' +
         'jumps (**Jump**) and how fast he walks (**Walk**), and an optional **Title screen**: a ' +
@@ -185,7 +187,8 @@
         'line of frames run, room reached and program counter.' },
       { p: '**Run** starts the program, **Stop** pauses it and **Restart** starts it again from ' +
         'the beginning. **O** and **P** walk, **Q** and **A** climb, **SPACE** jumps and **X** ' +
-        'fires, just as on the exported tape.' }
+        'fires, just as on the exported tape. A wired or Bluetooth joypad does the same: left ' +
+        'stick or D-pad moves and climbs, A jumps and X fires.' }
     ]);
 
     addSection('SAVE TAB', [
@@ -195,7 +198,8 @@
       { list: [
         '**Download .json**: the whole project as a file, which **Load project** reads back.',
         '**Export playable HTML**: a standalone page carrying the engine, font, beeper sounds and ' +
-        'the whole project, so the game plays on its own, with its pad on a touch screen. Sprites ' +
+        'the whole project, so the game plays on its own, with its pad on a touch screen and ' +
+        'with a wired or Bluetooth joypad. Sprites ' +
         'are drawn on the 8x8 cell grid.',
         '**Export .tap tape**: real Z80 code at #8000 written into a cassette image with a BASIC ' +
         'loader, for an emulator or a real machine. A wide room flips to the screen beside the ' +
@@ -252,7 +256,8 @@
     addSection('THE KEYBOARD, BOTH WAYS', [
       { list: [
         '**Play tab**: arrow keys or A/D walk, up or space jumps, up/down climb ladders, X or the ' +
-        'SHOOT button fires, and the on-screen pad does the same.',
+        'SHOOT button fires, the on-screen pad does the same, and a wired or Bluetooth joypad ' +
+        'moves with the left stick or D-pad, jumps with A and fires with B, X, Y, a shoulder or a trigger.',
         '**Tape tab and exported tape**: O and P walk, Q and A climb, SPACE jumps (Q jumps too ' +
         'off a ladder), X fires.',
         '**Tape tab buttons**: Run, Stop and Restart.',

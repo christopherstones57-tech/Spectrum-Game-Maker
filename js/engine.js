@@ -18,6 +18,87 @@
   var SHOT_PERIOD = 1.1;
   var CRUMBLE_TIME = 0.5;
 
+  /* A wired or Bluetooth joypad — an Xbox, PlayStation or any other pad the
+     browser reports as a standard gamepad — drives the hero the same way the
+     keys do: the left stick or D-pad moves and climbs, A jumps, and B, X, Y,
+     the shoulders and the triggers fire. The pad is polled once a frame while
+     a game runs, so an untouched pad is left alone and one taken away lets go
+     of what it was holding. */
+  var PAD_DEADZONE = 0.28;
+  var PAD_FIRE_BUTTONS = [1, 2, 3, 4, 5, 6, 7]; /* B, X, Y, LB, RB, LT, RT */
+
+  SGM.gamepadButton = function (pad, index) {
+    var b = pad.buttons && pad.buttons[index];
+    if (!b) return false;
+    return !!b.pressed || (b.value || 0) > 0.5;
+  };
+
+  SGM.connectedGamepad = function () {
+    if (typeof navigator.getGamepads !== 'function') return null;
+    var pads;
+    try { pads = navigator.getGamepads(); } catch (err) { return null; }
+    if (!pads) return null;
+    var other = null;
+    for (var i = 0; i < pads.length; i++) {
+      var pad = pads[i];
+      if (!pad || pad.connected === false) continue;
+      if (pad.mapping === 'standard' || /xbox|dualshock|dualsense|gamepad/i.test(pad.id || '')) return pad;
+      if (!other) other = pad;
+    }
+    return other;
+  };
+
+  SGM.gamepadName = function (pad) {
+    return (pad.id || 'Controller').replace(/\s*\(.*$/, '').trim() || 'Controller';
+  };
+
+  SGM.gamepadInput = function () {
+    var pad = SGM.connectedGamepad();
+    var state = { pad: pad, left: false, right: false, up: false, down: false, jump: false, fire: false };
+    if (!pad) return state;
+    var dx = 0;
+    var dy = 0;
+    var axes = pad.axes || [];
+    var ax = Number(axes[0]) || 0;
+    var ay = Number(axes[1]) || 0;
+    var mag = Math.sqrt(ax * ax + ay * ay);
+    if (mag > PAD_DEADZONE) {
+      var nx = ax / mag;
+      var ny = ay / mag;
+      if (nx > 0.38) dx = 1;
+      else if (nx < -0.38) dx = -1;
+      if (ny > 0.38) dy = 1;
+      else if (ny < -0.38) dy = -1;
+    }
+    /* The D-pad is buttons 12-15 in the standard mapping and takes over the
+       axis it is pressed on: a stick resting off-centre never fights it. */
+    if (SGM.gamepadButton(pad, 12)) dy = -1;
+    if (SGM.gamepadButton(pad, 13)) dy = 1;
+    if (SGM.gamepadButton(pad, 14)) dx = -1;
+    if (SGM.gamepadButton(pad, 15)) dx = 1;
+    state.left = dx < 0;
+    state.right = dx > 0;
+    state.up = dy < 0;
+    state.down = dy > 0;
+    state.jump = SGM.gamepadButton(pad, 0);
+    for (var i = 0; i < PAD_FIRE_BUTTONS.length; i++) {
+      if (SGM.gamepadButton(pad, PAD_FIRE_BUTTONS[i])) { state.fire = true; break; }
+    }
+    return state;
+  };
+
+  /* A line that names the connected joypad, or says how one connects. */
+  SGM.gamepadHint = function (el, idleText, connectedText) {
+    function show() {
+      var pad = SGM.connectedGamepad();
+      el.textContent = pad ? connectedText(SGM.gamepadName(pad)) : idleText;
+    }
+    window.addEventListener('gamepadconnected', show);
+    window.addEventListener('gamepaddisconnected', show);
+    show();
+    return show;
+  };
+
   /* Game settings set in the Play tab: the lives a game starts with and the
      score one pickup is worth. */
   SGM.gameLives = function (project) {
@@ -57,6 +138,7 @@
     this.options = options || {};
     this.onEvent = this.options.onEvent || function () {};
 
+    this.baseKeys = { left: false, right: false, up: false, down: false, jump: false, fire: false };
     this.keys = { left: false, right: false, up: false, down: false, jump: false, fire: false };
     this.running = false;
     this.raf = null;
@@ -1020,9 +1102,23 @@
     s.present();
   };
 
+  /* Fold the joypad into the keys this frame: a button the pad holds is down
+     alongside whatever the keyboard or the on-screen pad is holding. */
+  Game.prototype.pollPad = function () {
+    var pad = SGM.gamepadInput();
+    var b = this.baseKeys;
+    this.keys.left = b.left || pad.left;
+    this.keys.right = b.right || pad.right;
+    this.keys.up = b.up || pad.up;
+    this.keys.down = b.down || pad.down;
+    this.keys.jump = b.jump || pad.jump;
+    this.keys.fire = b.fire || pad.fire;
+  };
+
   Game.prototype.loop = function (ts) {
     if (!this.running) return;
     if (!this.last) this.last = ts;
+    this.pollPad();
     var dt = (ts - this.last) / 1000;
     this.last = ts;
     if (dt > 0.05) dt = 0.05;
@@ -1052,18 +1148,18 @@
   };
 
   Game.prototype.setKey = function (name, down) {
-    if (name in this.keys) this.keys[name] = !!down;
+    if (name in this.baseKeys) this.baseKeys[name] = !!down;
   };
 
   Game.prototype.handleKey = function (e, down) {
     var k = e.key;
     var used = true;
-    if (k === 'ArrowLeft' || k === 'a' || k === 'A') this.keys.left = down;
-    else if (k === 'ArrowRight' || k === 'd' || k === 'D') this.keys.right = down;
-    else if (k === 'ArrowUp' || k === 'w' || k === 'W') this.keys.up = down;
-    else if (k === 'ArrowDown' || k === 's' || k === 'S') this.keys.down = down;
-    else if (k === ' ' || k === 'Spacebar' || k === 'z' || k === 'Z') this.keys.jump = down;
-    else if (k === 'x' || k === 'X') this.keys.fire = down;
+    if (k === 'ArrowLeft' || k === 'a' || k === 'A') this.baseKeys.left = down;
+    else if (k === 'ArrowRight' || k === 'd' || k === 'D') this.baseKeys.right = down;
+    else if (k === 'ArrowUp' || k === 'w' || k === 'W') this.baseKeys.up = down;
+    else if (k === 'ArrowDown' || k === 's' || k === 'S') this.baseKeys.down = down;
+    else if (k === ' ' || k === 'Spacebar' || k === 'z' || k === 'Z') this.baseKeys.jump = down;
+    else if (k === 'x' || k === 'X') this.baseKeys.fire = down;
     else used = false;
     if (used && e.preventDefault) e.preventDefault();
   };

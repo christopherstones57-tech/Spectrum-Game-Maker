@@ -9,7 +9,8 @@
     head.appendChild(SGM.el('h2', null, 'TAPE TEST'));
     head.appendChild(SGM.el('p', null,
       'Runs the assembled Z80 program in the app\'s own emulator, so the tape can be checked ' +
-      'without leaving the editor. O and P walk, Q and A climb, SPACE jumps and X fires.'));
+      'without leaving the editor. O and P walk, Q and A climb, SPACE jumps and X fires, ' +
+      'and a wired or Bluetooth joypad does the same.'));
     root.appendChild(head);
 
     var tv = SGM.el('div', 'tv');
@@ -30,6 +31,14 @@
     var status = SGM.el('div', 'status tape-status');
     root.appendChild(status);
 
+    var padHint = SGM.el('div', 'hint gamepad-hint');
+    root.appendChild(padHint);
+    SGM.gamepadHint(padHint,
+      'Wired or Bluetooth joypad: left stick or D-pad walks and climbs, A jumps, X fires.',
+      function (name) {
+        return name + ' connected — left stick or D-pad walks and climbs, A jumps, X fires.';
+      });
+
     var cpu = null;
     var roomAddr = -1;
     var fault = null;
@@ -39,6 +48,7 @@
     var frameDebt = 0;
     var active = false;
     var keys = { left: false, right: false, jump: false, up: false, down: false, fire: false };
+    var padKeys = { left: false, right: false, jump: false, up: false, down: false, fire: false };
 
     /* The Spectrum reads its keys as bits of the 0xFE port, one half-row at a
        time: O is bit 1 of 0xDF, P is bit 0 of 0xDF, SPACE is bit 0 of 0x7F,
@@ -47,20 +57,20 @@
       var high = (port >> 8) & 0xff;
       var bits = 0x1f;
       if ((high & 0x20) === 0) {
-        if (keys.left) bits &= ~0x02;
-        if (keys.right) bits &= ~0x01;
+        if (keys.left || padKeys.left) bits &= ~0x02;
+        if (keys.right || padKeys.right) bits &= ~0x01;
       }
       if ((high & 0x80) === 0) {
-        if (keys.jump) bits &= ~0x01;
+        if (keys.jump || padKeys.jump) bits &= ~0x01;
       }
       if ((high & 0x04) === 0) {
-        if (keys.up) bits &= ~0x01;
+        if (keys.up || padKeys.up) bits &= ~0x01;
       }
       if ((high & 0x02) === 0) {
-        if (keys.down) bits &= ~0x01;
+        if (keys.down || padKeys.down) bits &= ~0x01;
       }
       if ((high & 0x01) === 0) {
-        if (keys.fire) bits &= ~0x04;
+        if (keys.fire || padKeys.fire) bits &= ~0x04;
       }
       return bits | 0xe0;
     }
@@ -146,6 +156,22 @@
       keys.up = false;
       keys.down = false;
       keys.fire = false;
+      padKeys.left = false;
+      padKeys.right = false;
+      padKeys.jump = false;
+      padKeys.up = false;
+      padKeys.down = false;
+      padKeys.fire = false;
+    }
+
+    function pollPad() {
+      var pad = SGM.gamepadInput();
+      padKeys.left = pad.left;
+      padKeys.right = pad.right;
+      padKeys.jump = pad.jump;
+      padKeys.up = pad.up;
+      padKeys.down = pad.down;
+      padKeys.fire = pad.fire;
     }
 
     /* Build the program from the project as it is now, put it in a fresh CPU
@@ -188,6 +214,7 @@
     function tick(ts) {
       raf = null;
       if (!running) return;
+      pollPad();
       if (!lastTs) lastTs = ts;
       var elapsed = (ts - lastTs) / 1000;
       lastTs = ts;

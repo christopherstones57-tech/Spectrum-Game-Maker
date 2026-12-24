@@ -164,7 +164,7 @@
         fetch('js/spectrum.js?v=1').then(function (r) { return r.text(); }),
         fetch('js/font.js?v=1').then(function (r) { return r.text(); }),
         fetch('js/sound.js?v=1').then(function (r) { return r.text(); }),
-        fetch('js/engine.js?v=7').then(function (r) { return r.text(); })
+        fetch('js/engine.js?v=8').then(function (r) { return r.text(); })
       ]).then(function (sources) {
         var html = SGM.buildStandalone(app.project, sources[0], sources[1], sources[2], sources[3]);
         download(safeName(app.project.name) + '.html', html, 'text/html');
@@ -293,6 +293,7 @@
       'border-bottom:4px solid #333;border-radius:4px;font-family:inherit;font-size:20px;touch-action:none}',
       '.pad button:active{border-bottom-width:1px;transform:translateY(2px)}',
       '.pad button.shoot{font-size:13px;letter-spacing:1px;color:#ffff00}',
+      '.pad-hint{font-size:11px;color:#777;text-align:center;padding:0 12px}',
       '</style></head><body>',
       '<div class="hud" id="hud"></div>',
       '<div id="wrap"></div>',
@@ -303,6 +304,7 @@
       '<button data-k="right">&#9654;</button>',
       '<button data-k="fire" class="shoot">SHOOT</button>',
       '</div>',
+      '<div class="pad-hint">Wired or Bluetooth joypad: left stick or D-pad moves, A jumps, X, B, Y or a trigger fires.</div>',
       '<scr' + 'ipt>var PROJECT = ' + data + ';</scr' + 'ipt>',
       '<scr' + 'ipt>' + spectrumSource + '</scr' + 'ipt>',
       '<scr' + 'ipt>' + fontSource + '</scr' + 'ipt>',

@@ -10,7 +10,8 @@
     head.appendChild(SGM.el('p', null,
       'Runs the room you are editing, then on through the rest. ' +
       'Arrow keys or A/D to walk, up or space to jump, up and down on a ladder to climb, ' +
-      'and X or SHOOT to fire. The sounds from the Sounds tab play as they happen.'));
+      'and X or SHOOT to fire. The sounds from the Sounds tab play as they happen. ' +
+      'A wired or Bluetooth joypad works too.'));
     root.appendChild(head);
 
     var stage = SGM.el('div', 'play-stage');
@@ -49,6 +50,16 @@
     var shootButton = SGM.el('button', 'shoot', 'SHOOT');
     padRow.appendChild(shootButton);
     root.appendChild(padRow);
+
+    var padHint = SGM.el('div', 'hint gamepad-hint');
+    root.appendChild(padHint);
+    SGM.gamepadHint(padHint,
+      'Wired or Bluetooth joypad: left stick or D-pad moves and climbs, A jumps, ' +
+      'X (or B, Y, a shoulder or trigger) fires.',
+      function (name) {
+        return name + ' connected — left stick or D-pad moves and climbs, A jumps, ' +
+          'X (or B, Y, a shoulder or trigger) fires.';
+      });
 
     var controls = SGM.el('div', 'btn-row');
     var playButton = SGM.el('button', 'btn accent', 'RUN');
