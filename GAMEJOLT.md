@@ -1,17 +1,20 @@
 # Game Jolt publishing
 
-Spectrum Game Maker's Game Jolt page is at <https://gamejolt.com/games/spectrum-game-maker/1135457> (Early Access, All Ages). The repository builds a browser build and a downloadable Windows zip and uploads both to Game Jolt from GitHub Actions. The repository is public so the zips kept on the `gamejolt-build` branch can be fetched from `raw.githubusercontent.com` by the Game Jolt dashboard.
+Spectrum Game Maker's Game Jolt page is live at <https://gamejolt.com/games/spectrum-game-maker/1135457> (Early Access, All Ages), with version **0.1.0** published: a Browser **HTML** build for **Play** and `Spectrum-Game-Maker-Windows.zip` for the Windows **Download**. The repository builds both from source on GitHub Actions and keeps the latest zips on the `gamejolt-build` branch for Game Jolt to fetch. The repository is public so the zips kept on the `gamejolt-build` branch can be fetched from `raw.githubusercontent.com` by the Game Jolt dashboard.
 
 ## Game Jolt page
 
 | Item | Value |
 | --- | --- |
-| Game page | <https://gamejolt.com/games/spectrum-game-maker/1135457> (game ID `1135457`) |
+| Game page | <https://gamejolt.com/games/spectrum-game-maker/1135457> (game ID `1135457`) — published |
 | Package | Spectrum Game Maker (`1169492`), free, primary |
+| Release | `0.1.0` (release ID `1584420`) — published with 2 builds |
+| Maturity | All Ages |
+| Thumbnail | uploaded (1280×720 PNG) on the Design tab |
 | Repository | <https://github.com/christopherstones57-tech/Spectrum-Game-Maker> (public) |
 | Website link | <https://christopherstones57-tech.github.io/Spectrum-Game-Maker/> |
-| Browser build | `Spectrum-Game-Maker-browser.zip`, `index.html` at the root, uploaded as a Browser **HTML** build at **1000 × 750** |
-| Windows download | `Spectrum-Game-Maker-Windows.zip`, with `Spectrum Game Maker.exe` at the root, uploaded as a downloadable build for **Windows** and **Windows 64-bit**, launch option `Spectrum Game Maker.exe` |
+| Browser build | `Spectrum-Game-Maker-browser.zip`, 167 KB, `HTMLActive` at **1000 × 750** |
+| Windows download | `Spectrum-Game-Maker-Windows.zip`, 7 MB, with `Spectrum Game Maker.exe` at the root, `DownloadableActive` for **Windows** and **Windows 64-bit**, launch option `Spectrum Game Maker.exe` |
 | Latest zips | <https://raw.githubusercontent.com/christopherstones57-tech/Spectrum-Game-Maker/gamejolt-build/Spectrum-Game-Maker-browser.zip> and <https://raw.githubusercontent.com/christopherstones57-tech/Spectrum-Game-Maker/gamejolt-build/Spectrum-Game-Maker-Windows.zip> |
 | Repository secrets | `GAMEJOLT_GAME_ID` (`1135457`) and `GAMEJOLT_PACKAGE_ID` (`1169492`) are defaulted in the workflow; `GJPUSH_TOKEN` still needed for automatic GJPush uploads |
 
@@ -36,7 +39,7 @@ Add **GJPUSH_TOKEN** at <https://github.com/christopherstones57-tech/Spectrum-Ga
 | `GAMEJOLT_GAME_ID` | `1135457` | optional: the workflow already defaults to this game ID |
 | `GAMEJOLT_PACKAGE_ID` | `1169492` | optional: the workflow already defaults to this package ID |
 
-GJPush is Game Jolt's experimental upload CLI. Its token is handed out by Game Jolt (yariv@gamejolt.com); a normal Game Jolt API key is not the same thing. Tokens are requested with the Game Jolt profile and game page links — for this game, <https://gamejolt.com/@Stonky73> and <https://gamejolt.com/games/spectrum-game-maker/1135457>. Releases have been uploaded from the `gamejolt-build` zips through the dashboard because the token is not set yet; once the token is in the secret, the next push or **Run workflow** uploads both builds automatically.
+GJPush is Game Jolt's experimental upload CLI. Its token is handed out by Game Jolt (yariv@gamejolt.com); a normal Game Jolt API key is not the same thing. Tokens are requested with the Game Jolt profile and game page links — for this game, <https://gamejolt.com/@Stonky73> and <https://gamejolt.com/games/spectrum-game-maker/1135457>. Release `0.1.0` was uploaded from the `gamejolt-build` zips through the dashboard because the token is not set yet; once the token is in the secret, the next push or **Run workflow** uploads both builds automatically.
 
 ## Build cards
 
