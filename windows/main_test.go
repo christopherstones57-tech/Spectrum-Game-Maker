@@ -64,7 +64,7 @@ func TestTheAppIsServedFromItsOwnFolder(t *testing.T) {
 
 func TestWhatIsNotThereIsNotFound(t *testing.T) {
 	h := handler(app(t))
-	for _, target := range []string{"/js/missing.js", "/js/", "/js/engine.js/"} {
+	for _, target := range []string{"/js/missing.js", "/js/", "/js/nope/"} {
 		if res := read(t, h, target); res.Code != http.StatusNotFound {
 			t.Errorf("%s is %d, not 404", target, res.Code)
 		}
